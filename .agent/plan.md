@@ -34,6 +34,7 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Android Core APIs**: `AccessibilityService` (listening for `TYPE_VIEW_SCROLLED` events)
 
 ## Implementation Steps
+**Total Duration:** 30m 13s
 
 ### Task_1_ProjectDocsAndGitSetup: Save PROJECT_BRIEF.md and PROGRESS.md in the project root directory, and initialize git repository with initial commit.
 - **Status:** COMPLETED
@@ -73,10 +74,10 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
   - Prominent disclosure consent flow created with agree/decline actions
   - Accessibility service status detection and restricted settings guidance implemented
   - Manufacturer-aware background keep-alive guidance implemented for Xiaomi, Samsung, etc.
-- **Duration:** N/A
 
 ### Task_6_HomeUI_GitRemote_RunAndVerify: Update app name to 'Scroll Meter', implement Home UI with tracking status card, live debug panel, consent/settings navigation, configure Git remote and verify application stability.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
+- **Updates:** Implemented Home UI with 'Scroll Meter' title, Tracking ON/OFF status card, Prominent Disclosure dialog, Debug panel, Restricted Setting guidance, Vendor keep-alive guidance, Git remote origin set to https://github.com/YashK-194/ScrollMeter.git and pushed commit. All unit tests and assembleDebug build passed cleanly.
 - **Acceptance Criteria:**
   - app name updated to Scroll Meter
   - Home UI shows Tracking status (ON/OFF) and Debug panel (events, last app, scroll distance)
@@ -84,5 +85,24 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
   - make sure all existing tests pass
   - build pass
   - app does not crash
-- **StartTime:** 2026-12-21 12:50:17 IST
+- **Duration:** 5h 54m 9s
+
+### Task_7_SignalLabEngineUIAndRecorder: Implement raw signal recorder, 4 calculation engines (Delta sum, Position diff, Index changes, Swipe bursts), Guided Scroll Test framework, Signal Lab UI screen, and compact report generator with clipboard copy.
+- **Status:** COMPLETED
+- **Updates:** Implemented SignalLabRepository, RecordedSignalEvent, 4 candidate signal calculation engines (Method A: Delta sum, Method B: Position diff, Method C: Index delta, Method D: Swipe bursts), Guided test profiles, SignalLabScreen UI with clipboard report copy, and unit tests. Verified assembleDebug and testDebugUnitTest pass cleanly.
+- **Acceptance Criteria:**
+  - Raw signal recorder captures event data and computes candidate totals for Methods A, B, C, D
+  - Guided test selection and start/finish flow implemented for continuous feeds, snap feeds, and false-scroll traps
+  - Signal Lab Compose screen integrated with live recording state and copy report feature
+- **Duration:** N/A
+
+### Task_8_DocsRemoteAndRunVerify: Update PROJECT_BRIEF.md and PROGRESS.md, commit and push changes to GitHub ('Milestone 3: Signal Lab experiment'), build project and instruct critic_agent to verify application stability (no crashes), confirm alignment with user requirements, and report critical UI issues.
+- **Status:** IN_PROGRESS
+- **Acceptance Criteria:**
+  - PROJECT_BRIEF.md and PROGRESS.md updated for Milestone 3
+  - Git commit and push to GitHub remote executed with 'Milestone 3: Signal Lab experiment'
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+- **StartTime:** 2026-12-22 00:26:57 IST
 

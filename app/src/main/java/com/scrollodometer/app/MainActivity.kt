@@ -8,12 +8,22 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -26,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +51,7 @@ import com.scrollodometer.app.ui.DebugPanelCard
 import com.scrollodometer.app.ui.KeepAliveCard
 import com.scrollodometer.app.ui.ProminentDisclosureDialog
 import com.scrollodometer.app.ui.RestrictedSettingCard
+import com.scrollodometer.app.ui.SignalLabScreen
 import com.scrollodometer.app.ui.StatusCard
 import com.scrollodometer.app.ui.theme.ScrollMeterTheme
 import com.scrollodometer.app.util.isAccessibilityServiceEnabled
@@ -66,6 +78,8 @@ fun MainScreen() {
     var showDisclosure by remember {
         mutableStateOf(!consentRepository.isConsentGiven && !isEnabledBySystem)
     }
+
+    var showSignalLab by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -106,61 +120,114 @@ fun MainScreen() {
         )
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Scroll Meter",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+    if (showSignalLab) {
+        SignalLabScreen(
+            onBack = { showSignalLab = false }
+        )
+    } else {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            text = "Scroll Meter",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-            )
-        }
-    ) { innerPadding ->
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            color = MaterialTheme.colorScheme.background
-        ) {
-            Column(
+            }
+        ) { innerPadding ->
+            Surface(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(innerPadding),
+                color = MaterialTheme.colorScheme.background
             ) {
-                StatusCard(
-                    isTrackingOn = isTrackingOn,
-                    onConfigureClick = {
-                        if (!consentRepository.isConsentGiven) {
-                            showDisclosure = true
-                        } else {
-                            openAccessibilitySettings()
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    StatusCard(
+                        isTrackingOn = isTrackingOn,
+                        onConfigureClick = {
+                            if (!consentRepository.isConsentGiven) {
+                                showDisclosure = true
+                            } else {
+                                openAccessibilitySettings()
+                            }
+                        }
+                    )
+
+                    // Signal Lab Entry Card
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Science,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Signal Lab Engine",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Text(
+                                text = "Record accessibility scroll signals across apps and generate method evaluation reports.",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Button(
+                                onClick = { showSignalLab = true },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Open Signal Lab")
+                            }
                         }
                     }
-                )
 
-                DebugPanelCard(
-                    totalEvents = totalEvents,
-                    lastAppPackage = lastAppPackage,
-                    lastScrollDeltaPx = lastScrollDeltaPx,
-                    todayTotalScrollPx = todayTotalScrollPx,
-                    onResetClick = {
-                        ScrollTrackingRepository.resetStats()
-                    }
-                )
+                    DebugPanelCard(
+                        totalEvents = totalEvents,
+                        lastAppPackage = lastAppPackage,
+                        lastScrollDeltaPx = lastScrollDeltaPx,
+                        todayTotalScrollPx = todayTotalScrollPx,
+                        onResetClick = {
+                            ScrollTrackingRepository.resetStats()
+                        }
+                    )
 
-                RestrictedSettingCard()
+                    RestrictedSettingCard()
 
-                KeepAliveCard()
+                    KeepAliveCard()
+                }
             }
         }
     }

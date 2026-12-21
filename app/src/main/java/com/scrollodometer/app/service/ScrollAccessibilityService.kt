@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.os.PowerManager
 import android.view.accessibility.AccessibilityEvent
 import com.scrollodometer.app.data.ScrollTrackingRepository
+import com.scrollodometer.app.lab.SignalLabRepository
 import kotlin.math.abs
 
 class ScrollAccessibilityService : AccessibilityService() {
@@ -43,6 +44,20 @@ class ScrollAccessibilityService : AccessibilityService() {
         if (event == null) return
         if (!isScreenInteractive()) return
         if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
+
+        if (SignalLabRepository.isRecording.value) {
+            SignalLabRepository.recordEvent(
+                packageName = event.packageName?.toString(),
+                className = event.className?.toString(),
+                scrollDeltaY = event.scrollDeltaY,
+                scrollDeltaX = event.scrollDeltaX,
+                scrollY = event.scrollY,
+                scrollX = event.scrollX,
+                fromIndex = event.fromIndex,
+                toIndex = event.toIndex,
+                itemCount = event.itemCount
+            )
+        }
 
         val scrollDelta = extractScrollDelta(event)
         if (scrollDelta <= 0) return

@@ -1,0 +1,507 @@
+package com.scrollodometer.app.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.scrollodometer.app.lab.SignalLabRepository
+import com.scrollodometer.app.lab.TestResultSummary
+import com.scrollodometer.app.ui.theme.ScrollMeterTheme
+
+data class SignalLabPreset(
+    val name: String,
+    val category: String,
+    val expectedCount: Int,
+    val description: String
+)
+
+val SIGNAL_LAB_PRESETS = listOf(
+    // Continuous
+    SignalLabPreset("Chrome Article", "Continuous", 20, "~20 scrolls"),
+    SignalLabPreset("Settings List", "Continuous", 20, "~20 scrolls"),
+    SignalLabPreset("Photos Gallery", "Continuous", 20, "~20 scrolls"),
+    // Snap Feeds
+    SignalLabPreset("Instagram Reels", "Snap Feeds", 20, "20 swipes"),
+    SignalLabPreset("YouTube Shorts", "Snap Feeds", 20, "20 swipes"),
+    SignalLabPreset("TikTok", "Snap Feeds", 20, "20 swipes"),
+    // Traps
+    SignalLabPreset("Home Screen Swipes", "Traps", 10, "10 swipes"),
+    SignalLabPreset("Notification Pull", "Traps", 5, "5 pulls"),
+    SignalLabPreset("Recents Switcher", "Traps", 5, "5 swipes"),
+    SignalLabPreset("Horizontal Carousel", "Traps", 10, "10 swipes")
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SignalLabScreen(
+    onBack: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    val isRecording by SignalLabRepository.isRecording.collectAsState()
+    val activeTestName by SignalLabRepository.activeTestName.collectAsState()
+    val activeTestExpectedCount by SignalLabRepository.activeTestExpectedCount.collectAsState()
+    val recordedEvents by SignalLabRepository.recordedEvents.collectAsState()
+    val testResults by SignalLabRepository.testResults.collectAsState()
+
+    var selectedCategory by remember { mutableStateOf("Continuous") }
+    var selectedPreset by remember { mutableStateOf(SIGNAL_LAB_PRESETS.first()) }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = "Signal Lab Engine",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        }
+    ) { innerPadding ->
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Recording / Controls Card
+                item {
+                    if (isRecording) {
+                        RecordingActiveCard(
+                            testName = activeTestName ?: "Test",
+                            expectedCount = activeTestExpectedCount,
+                            liveEventCount = recordedEvents.size,
+                            onFinishClick = {
+                                SignalLabRepository.finishTest()
+                            }
+                        )
+                    } else {
+                        TestSelectorCard(
+                            selectedCategory = selectedCategory,
+                            onCategorySelected = { category ->
+                                selectedCategory = category
+                                val firstInCat = SIGNAL_LAB_PRESETS.firstOrNull { it.category == category }
+                                if (firstInCat != null) {
+                                    selectedPreset = firstInCat
+                                }
+                            },
+                            selectedPreset = selectedPreset,
+                            onPresetSelected = { selectedPreset = it },
+                            onStartTestClick = {
+                                SignalLabRepository.startTest(selectedPreset.name, selectedPreset.expectedCount)
+                            }
+                        )
+                    }
+                }
+
+                // Global Actions Card
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        val reportText = SignalLabRepository.generateReportText()
+                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        val clip = ClipData.newPlainText("Signal Lab Report", reportText)
+                                        clipboard.setPrimaryClip(clip)
+                                        Toast.makeText(context, "Report copied to clipboard", Toast.LENGTH_SHORT).show()
+                                    },
+                                    enabled = testResults.isNotEmpty(),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.ContentCopy,
+                                        contentDescription = null,
+                                        modifier = Modifier.padding(end = 4.dp)
+                                    )
+                                    Text("Copy Report")
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        SignalLabRepository.clearAll()
+                                        Toast.makeText(context, "All tests cleared", Toast.LENGTH_SHORT).show()
+                                    },
+                                    enabled = testResults.isNotEmpty() || isRecording,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = null,
+                                        modifier = Modifier.padding(end = 4.dp)
+                                    )
+                                    Text("Clear Tests")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Completed Tests List Section
+                item {
+                    Text(
+                        text = "Completed Tests (${testResults.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                if (testResults.isEmpty()) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer
+                            )
+                        ) {
+                            Text(
+                                text = "No test results recorded yet. Select a preset and tap 'Start Test' above.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    }
+                } else {
+                    items(testResults) { summary ->
+                        TestResultCard(summary = summary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordingActiveCard(
+    testName: String,
+    expectedCount: Int,
+    liveEventCount: Int,
+    onFinishClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "🔴 RECORDING IN PROGRESS",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
+
+            Text(
+                text = testName,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Live Events Captured: ",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = "$liveEventCount",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Text(
+                    text = "/ Exp: $expectedCount",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            Text(
+                text = "Perform scrolls/swipes in the target app, then return here and tap Finish Test.",
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            Button(
+                onClick = onFinishClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Stop,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text("Finish Test")
+            }
+        }
+    }
+}
+
+@Composable
+private fun TestSelectorCard(
+    selectedCategory: String,
+    onCategorySelected: (String) -> Unit,
+    selectedPreset: SignalLabPreset,
+    onPresetSelected: (SignalLabPreset) -> Unit,
+    onStartTestClick: () -> Unit
+) {
+    val categories = listOf("Continuous", "Snap Feeds", "Traps")
+    val filteredPresets = SIGNAL_LAB_PRESETS.filter { it.category == selectedCategory }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Guided Test Selector",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            // Category Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                categories.forEach { category ->
+                    FilterChip(
+                        selected = (selectedCategory == category),
+                        onClick = { onCategorySelected(category) },
+                        label = { Text(category) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Preset List in Category
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                filteredPresets.forEach { preset ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPresetSelected(preset) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = (selectedPreset.name == preset.name),
+                            onClick = { onPresetSelected(preset) }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = preset.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = preset.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            Button(
+                onClick = onStartTestClick,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text("Start Test: ${selectedPreset.name}")
+            }
+        }
+    }
+}
+
+@Composable
+private fun TestResultCard(
+    summary: TestResultSummary
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = summary.testName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Events: ${summary.eventCount} / Exp: ${summary.expectedCount}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Text(
+                text = "Fields Present: ${summary.fieldsPresent}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            MethodRow(label = "Method A (Delta Sum)", value = "${summary.methodADeltaSumPx} px")
+            MethodRow(label = "Method B (Position Diff)", value = "${summary.methodBPosDiffPx} px")
+            MethodRow(label = "Method C (Index Delta)", value = "${summary.methodCIndexDelta} idx")
+            MethodRow(label = "Method D (Swipe Bursts)", value = "${summary.methodDSwipeBursts} bursts")
+        }
+    }
+}
+
+@Composable
+private fun MethodRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 1.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun SignalLabScreenPreview() {
+    ScrollMeterTheme {
+        SignalLabScreen()
+    }
+}

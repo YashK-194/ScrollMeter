@@ -39,7 +39,12 @@
 ## Milestones Summary
 - M1: Project setup + phone connection & initial UI ('Today: 0 m') [Completed]
 - M2: Accessibility service, consent screen, background keep-alive guidance & debug panel [Completed]
-- M3: Signal Lab for continuous vs snap feed experiment
+- M3: Signal Lab for continuous vs snap feed experiment [Completed]
+  - Signal Lab experiment screen
+  - Raw signal recorder
+  - 4 candidate signal calculation engines (Delta sum, Position diff, Index changes, Swipe bursts)
+  - Guided test runner
+  - Compact report clipboard exporter
 - M4: Counting engine, Room DB, filters & tests
 - M5: Real UI (Home, per-app breakdown, 7/30-day history charts, settings, share card)
 - M6: Reliability + ruler calibration, multi-device emulator testing

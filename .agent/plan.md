@@ -36,29 +36,33 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 ## Implementation Steps
 
 ### Task_1_ProjectDocsAndGitSetup: Save PROJECT_BRIEF.md and PROGRESS.md in the project root directory, and initialize git repository with initial commit.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
+- **Updates:** PROJECT_BRIEF.md and PROGRESS.md created in project root, git repository initialized and initial commit created.
 - **Acceptance Criteria:**
   - PROJECT_BRIEF.md and PROGRESS.md created in project root
   - git repository initialized
-- **StartTime:** 2026-12-21 12:08:11 IST
 
 ### Task_2_ProjectConfigAndDependencies: Configure project package ID (com.scrollodometer.app), app name ('Scroll Odometer'), Compose, Material 3, minSdk 28, targetSdk 34/35 in build files.
-- **Status:** PENDING
+- **Status:** COMPLETED
+- **Updates:** Configured namespace and applicationId to com.scrollodometer.app, app_name to Scroll Odometer, minSdk 28, targetSdk 35, compileSdk 35, enabled Compose with Material 3, removed INTERNET permission, refactored packages, verified clean assembleDebug build.
 - **Acceptance Criteria:**
   - build.gradle files configured with minSdk 28, targetSdk 34/35, Compose and Material 3
   - package ID set to com.scrollodometer.app and app name to Scroll Odometer
 
 ### Task_3_BasicComposeUI: Implement initial Jetpack Compose UI with Material 3 displaying App Name ('Scroll Odometer') and 'Today: 0 m'.
-- **Status:** PENDING
+- **Status:** COMPLETED
+- **Updates:** Updated MainActivity.kt with Material 3 Compose UI showing CenterAlignedTopAppBar with 'Scroll Odometer' and a central Card showing 'Today: 0 m', with @Preview support. Verified assembleDebug build cleanly.
 - **Acceptance Criteria:**
   - Compose screen displays App Name 'Scroll Odometer'
   - Text 'Today: 0 m' displayed on screen
+- **Duration:** N/A
 
 ### Task_4_RunAndVerify: Build project and instruct critic_agent to verify application stability (no crashes), confirm alignment with user requirements ('Today: 0 m'), and report critical UI issues.
-- **Status:** PENDING
+- **Status:** IN_PROGRESS
 - **Acceptance Criteria:**
   - build pass
   - app does not crash
   - make sure all existing tests pass
   - verify display of Today: 0 m
+- **StartTime:** 2026-12-21 12:29:00 IST
 

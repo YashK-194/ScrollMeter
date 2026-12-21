@@ -2,7 +2,7 @@
 
 ## Current Status
 - Current Milestone: Milestone 1 - Project + Phone Connection
-- Status: In Progress
+- Status: Complete
 
 ## Key Architecture & Setup Decisions
 - Package Name: `com.scrollodometer.app`
@@ -12,7 +12,7 @@
 - Git Repository: Initialized
 
 ## Test Results
-- M1 Setup: Pending verification
+- M1 Setup & UI Implementation: Complete, unit tests pass (`testDebugUnitTest` passed)
 
 ## Known Issues / Blockers
 - None

@@ -6,15 +6,15 @@ plugins {
 }
 
 android {
-    namespace = "com.yash.scrollmeter"
+    namespace = "com.scrollodometer.app"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.yash.scrollmeter"
+        applicationId = "com.scrollodometer.app"
         minSdk = 28
-        targetSdk = 37
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 

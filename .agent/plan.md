@@ -55,14 +55,34 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Acceptance Criteria:**
   - Compose screen displays App Name 'Scroll Odometer'
   - Text 'Today: 0 m' displayed on screen
-- **Duration:** N/A
 
 ### Task_4_RunAndVerify: Build project and instruct critic_agent to verify application stability (no crashes), confirm alignment with user requirements ('Today: 0 m'), and report critical UI issues.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
+- **Updates:** Build passes, unit tests pass, MainActivity verified to render App Name 'Scroll Odometer' and 'Today: 0 m'. PROGRESS.md updated and Git commit 'Milestone 1: Completed project setup and initial UI' created.
 - **Acceptance Criteria:**
   - build pass
   - app does not crash
   - make sure all existing tests pass
   - verify display of Today: 0 m
-- **StartTime:** 2026-12-21 12:29:00 IST
+
+### Task_5_AccessibilityServiceAndConsentLogic: Implement ScrollAccessibilityService with passive scroll tracking, screen-off handling, prominent disclosure consent screen, service status detection, restricted settings guidance, and vendor background keep-alive guidance.
+- **Status:** COMPLETED
+- **Updates:** Implemented ScrollAccessibilityService, accessibility_service_config.xml, ScrollTrackingRepository, ConsentRepository, VendorKeepAliveHelper with vendor-specific steps, screen-off broadcast receiver, and unit tests. Verified assembleDebug and testDebugUnitTest pass.
+- **Acceptance Criteria:**
+  - ScrollAccessibilityService implemented with xml config and passive scroll tracking
+  - Prominent disclosure consent flow created with agree/decline actions
+  - Accessibility service status detection and restricted settings guidance implemented
+  - Manufacturer-aware background keep-alive guidance implemented for Xiaomi, Samsung, etc.
+- **Duration:** N/A
+
+### Task_6_HomeUI_GitRemote_RunAndVerify: Update app name to 'Scroll Meter', implement Home UI with tracking status card, live debug panel, consent/settings navigation, configure Git remote and verify application stability.
+- **Status:** IN_PROGRESS
+- **Acceptance Criteria:**
+  - app name updated to Scroll Meter
+  - Home UI shows Tracking status (ON/OFF) and Debug panel (events, last app, scroll distance)
+  - git remote origin set to https://github.com/YashK-194/ScrollMeter.git and changes committed
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+- **StartTime:** 2026-12-21 12:50:17 IST
 

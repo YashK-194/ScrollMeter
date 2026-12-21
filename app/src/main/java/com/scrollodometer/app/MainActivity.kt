@@ -1,16 +1,17 @@
 package com.scrollodometer.app
 
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -19,12 +20,29 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.scrollodometer.app.data.ConsentRepository
+import com.scrollodometer.app.data.ScrollTrackingRepository
+import com.scrollodometer.app.ui.DebugPanelCard
+import com.scrollodometer.app.ui.KeepAliveCard
+import com.scrollodometer.app.ui.ProminentDisclosureDialog
+import com.scrollodometer.app.ui.RestrictedSettingCard
+import com.scrollodometer.app.ui.StatusCard
 import com.scrollodometer.app.ui.theme.ScrollMeterTheme
+import com.scrollodometer.app.util.isAccessibilityServiceEnabled
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,60 +59,108 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen() {
+    val context = LocalContext.current
+    val consentRepository = remember { ConsentRepository(context) }
+
+    var isEnabledBySystem by remember { mutableStateOf(isAccessibilityServiceEnabled(context)) }
+    var showDisclosure by remember {
+        mutableStateOf(!consentRepository.isConsentGiven && !isEnabledBySystem)
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isEnabledBySystem = isAccessibilityServiceEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    val isServiceActiveState by ScrollTrackingRepository.isServiceActive.collectAsState()
+    val isTrackingOn = isServiceActiveState || isEnabledBySystem
+
+    val totalEvents by ScrollTrackingRepository.totalEventsCount.collectAsState()
+    val lastAppPackage by ScrollTrackingRepository.lastAppPackage.collectAsState()
+    val lastScrollDeltaPx by ScrollTrackingRepository.lastScrollAmountPx.collectAsState()
+    val todayTotalScrollPx by ScrollTrackingRepository.todayTotalScrollPx.collectAsState()
+
+    val openAccessibilitySettings = {
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        context.startActivity(intent)
+    }
+
+    if (showDisclosure) {
+        ProminentDisclosureDialog(
+            onAgree = {
+                consentRepository.isConsentGiven = true
+                showDisclosure = false
+                openAccessibilitySettings()
+            },
+            onDismiss = {
+                showDisclosure = false
+            }
+        )
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Scroll Odometer",
+                        text = "Scroll Meter",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Bold
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             )
-        },
+        }
     ) { innerPadding ->
         Surface(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            color = MaterialTheme.colorScheme.background,
+            color = MaterialTheme.colorScheme.background
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = "Today: 0 m",
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                StatusCard(
+                    isTrackingOn = isTrackingOn,
+                    onConfigureClick = {
+                        if (!consentRepository.isConsentGiven) {
+                            showDisclosure = true
+                        } else {
+                            openAccessibilitySettings()
+                        }
                     }
-                }
+                )
+
+                DebugPanelCard(
+                    totalEvents = totalEvents,
+                    lastAppPackage = lastAppPackage,
+                    lastScrollDeltaPx = lastScrollDeltaPx,
+                    todayTotalScrollPx = todayTotalScrollPx,
+                    onResetClick = {
+                        ScrollTrackingRepository.resetStats()
+                    }
+                )
+
+                RestrictedSettingCard()
+
+                KeepAliveCard()
             }
         }
     }

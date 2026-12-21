@@ -1,7 +1,10 @@
-# PROJECT BRIEF: Scroll Odometer
+# PROJECT BRIEF: Scroll Meter
 
 ## Overview
-"Scroll Odometer" measures how far the user's thumb scrolls on their phone each day across all apps and displays it as real-world distance (e.g., "1.4 km today = 1.7 Burj Khalifas"), with per-app breakdown, history, and a shareable daily card. Everything stays 100% on-device. Goal: Google Play Store publication.
+"Scroll Meter" measures how far the user's thumb scrolls on their phone each day across all apps and displays it as real-world distance (e.g., "1.4 km today = 1.7 Burj Khalifas"), with per-app breakdown, history, and a shareable daily card. Everything stays 100% on-device. Goal: Google Play Store publication.
+
+## Repository & Remote
+- Git Remote: `https://github.com/YashK-194/ScrollMeter.git`
 
 ## Target Audience & Compatibility
 - Supported Devices: Every Android phone (all manufacturers, screen sizes, Android 9 / API 28 and up).
@@ -34,8 +37,8 @@
 - Traps handled: nested scroll double-counting, auto-scrolling, back-to-top jumps, horizontal swipes, system UI, screen off/locked, undefined deltas.
 
 ## Milestones Summary
-- M1: Project setup + phone connection & initial UI ('Today: 0 m')
-- M2: Accessibility service, consent screen, background keep-alive guidance
+- M1: Project setup + phone connection & initial UI ('Today: 0 m') [Completed]
+- M2: Accessibility service, consent screen, background keep-alive guidance & debug panel [Completed]
 - M3: Signal Lab for continuous vs snap feed experiment
 - M4: Counting engine, Room DB, filters & tests
 - M5: Real UI (Home, per-app breakdown, 7/30-day history charts, settings, share card)

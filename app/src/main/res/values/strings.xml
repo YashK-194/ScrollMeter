@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">Scroll Odometer</string>
+    <string name="app_name">Scroll Meter</string>
+    <string name="accessibility_service_description">Passively measures daily scrolling distance on screen to calculate your total scroll odometer. Does not read text, store content, or perform actions.</string>
 </resources>

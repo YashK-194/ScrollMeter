@@ -34,75 +34,38 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Android Core APIs**: `AccessibilityService` (listening for `TYPE_VIEW_SCROLLED` events)
 
 ## Implementation Steps
-**Total Duration:** 30m 13s
 
-### Task_1_ProjectDocsAndGitSetup: Save PROJECT_BRIEF.md and PROGRESS.md in the project root directory, and initialize git repository with initial commit.
+### Task_9_ProgressDocAndLabDecisions: Document 5 Signal Lab decisions in PROGRESS.md and update PROJECT_BRIEF.md with Milestone 3 extension details.
 - **Status:** COMPLETED
-- **Updates:** PROJECT_BRIEF.md and PROGRESS.md created in project root, git repository initialized and initial commit created.
+- **Updates:** Updated PROGRESS.md with 5 Lab architectural decisions and PROJECT_BRIEF.md with Milestone 3 Event Census extension details.
 - **Acceptance Criteria:**
-  - PROJECT_BRIEF.md and PROGRESS.md created in project root
-  - git repository initialized
+  - PROGRESS.md updated with 5 Lab decisions
+  - PROJECT_BRIEF.md updated with Milestone 3 Extension details
 
-### Task_2_ProjectConfigAndDependencies: Configure project package ID (com.scrollodometer.app), app name ('Scroll Odometer'), Compose, Material 3, minSdk 28, targetSdk 34/35 in build files.
+### Task_10_CensusServiceConfigAndFiltersCheck: Audit accessibility service configuration and implement dynamic eventTypes switching for non-text events while ensuring YouTube is not filtered out.
 - **Status:** COMPLETED
-- **Updates:** Configured namespace and applicationId to com.scrollodometer.app, app_name to Scroll Odometer, minSdk 28, targetSdk 35, compileSdk 35, enabled Compose with Material 3, removed INTERNET permission, refactored packages, verified clean assembleDebug build.
+- **Updates:** Updated accessibility_service_config.xml and ScrollAccessibilityService.kt with dynamic non-text eventTypes mask (excluding text/notification types) and verified package delivery (including com.google.android.youtube) is not blocked. All unit tests passed.
 - **Acceptance Criteria:**
-  - build.gradle files configured with minSdk 28, targetSdk 34/35, Compose and Material 3
-  - package ID set to com.scrollodometer.app and app name to Scroll Odometer
+  - Dynamic serviceInfo eventTypes switching implemented for non-text events in AccessibilityService
+  - Text and notification event types strictly excluded
+  - YouTube package com.google.android.youtube delivery verified not blocked
 
-### Task_3_BasicComposeUI: Implement initial Jetpack Compose UI with Material 3 displaying App Name ('Scroll Odometer') and 'Today: 0 m'.
+### Task_11_EventCensusEngineAndUI: Implement EventCensusRepository data engine and Signal Lab Census UI with guided test presets and compact plain-text table report generator.
 - **Status:** COMPLETED
-- **Updates:** Updated MainActivity.kt with Material 3 Compose UI showing CenterAlignedTopAppBar with 'Scroll Odometer' and a central Card showing 'Today: 0 m', with @Preview support. Verified assembleDebug build cleanly.
+- **Updates:** Implemented EventCensusRepository data engine with foreground package tracking, event aggregation per (pkg, viewClass, eventType), burst vs swipe ratio calculation, up to 3 raw event samples per type, dedicated YouTube section, compact plain text report generator under 80 lines, and Signal Lab Census UI tab with clipboard copy. Unit tests passed.
 - **Acceptance Criteria:**
-  - Compose screen displays App Name 'Scroll Odometer'
-  - Text 'Today: 0 m' displayed on screen
-
-### Task_4_RunAndVerify: Build project and instruct critic_agent to verify application stability (no crashes), confirm alignment with user requirements ('Today: 0 m'), and report critical UI issues.
-- **Status:** COMPLETED
-- **Updates:** Build passes, unit tests pass, MainActivity verified to render App Name 'Scroll Odometer' and 'Today: 0 m'. PROGRESS.md updated and Git commit 'Milestone 1: Completed project setup and initial UI' created.
-- **Acceptance Criteria:**
-  - build pass
-  - app does not crash
-  - make sure all existing tests pass
-  - verify display of Today: 0 m
-
-### Task_5_AccessibilityServiceAndConsentLogic: Implement ScrollAccessibilityService with passive scroll tracking, screen-off handling, prominent disclosure consent screen, service status detection, restricted settings guidance, and vendor background keep-alive guidance.
-- **Status:** COMPLETED
-- **Updates:** Implemented ScrollAccessibilityService, accessibility_service_config.xml, ScrollTrackingRepository, ConsentRepository, VendorKeepAliveHelper with vendor-specific steps, screen-off broadcast receiver, and unit tests. Verified assembleDebug and testDebugUnitTest pass.
-- **Acceptance Criteria:**
-  - ScrollAccessibilityService implemented with xml config and passive scroll tracking
-  - Prominent disclosure consent flow created with agree/decline actions
-  - Accessibility service status detection and restricted settings guidance implemented
-  - Manufacturer-aware background keep-alive guidance implemented for Xiaomi, Samsung, etc.
-
-### Task_6_HomeUI_GitRemote_RunAndVerify: Update app name to 'Scroll Meter', implement Home UI with tracking status card, live debug panel, consent/settings navigation, configure Git remote and verify application stability.
-- **Status:** COMPLETED
-- **Updates:** Implemented Home UI with 'Scroll Meter' title, Tracking ON/OFF status card, Prominent Disclosure dialog, Debug panel, Restricted Setting guidance, Vendor keep-alive guidance, Git remote origin set to https://github.com/YashK-194/ScrollMeter.git and pushed commit. All unit tests and assembleDebug build passed cleanly.
-- **Acceptance Criteria:**
-  - app name updated to Scroll Meter
-  - Home UI shows Tracking status (ON/OFF) and Debug panel (events, last app, scroll distance)
-  - git remote origin set to https://github.com/YashK-194/ScrollMeter.git and changes committed
-  - make sure all existing tests pass
-  - build pass
-  - app does not crash
-- **Duration:** 5h 54m 9s
-
-### Task_7_SignalLabEngineUIAndRecorder: Implement raw signal recorder, 4 calculation engines (Delta sum, Position diff, Index changes, Swipe bursts), Guided Scroll Test framework, Signal Lab UI screen, and compact report generator with clipboard copy.
-- **Status:** COMPLETED
-- **Updates:** Implemented SignalLabRepository, RecordedSignalEvent, 4 candidate signal calculation engines (Method A: Delta sum, Method B: Position diff, Method C: Index delta, Method D: Swipe bursts), Guided test profiles, SignalLabScreen UI with clipboard report copy, and unit tests. Verified assembleDebug and testDebugUnitTest pass cleanly.
-- **Acceptance Criteria:**
-  - Raw signal recorder captures event data and computes candidate totals for Methods A, B, C, D
-  - Guided test selection and start/finish flow implemented for continuous feeds, snap feeds, and false-scroll traps
-  - Signal Lab Compose screen integrated with live recording state and copy report feature
+  - Foreground package tracking and event aggregation per package/viewClass/eventType implemented
+  - Burst counts vs expected swipe count and first 3 raw events per type recorded
+  - YouTube dedicated section included in report
+  - Guided test presets and compact table report generator (< 80 lines) created with copy button
 - **Duration:** N/A
 
-### Task_8_DocsRemoteAndRunVerify: Update PROJECT_BRIEF.md and PROGRESS.md, commit and push changes to GitHub ('Milestone 3: Signal Lab experiment'), build project and instruct critic_agent to verify application stability (no crashes), confirm alignment with user requirements, and report critical UI issues.
+### Task_12_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, check for crashes, and git commit.
 - **Status:** IN_PROGRESS
 - **Acceptance Criteria:**
-  - PROJECT_BRIEF.md and PROGRESS.md updated for Milestone 3
-  - Git commit and push to GitHub remote executed with 'Milestone 3: Signal Lab experiment'
   - make sure all existing tests pass
   - build pass
   - app does not crash
-- **StartTime:** 2026-12-22 00:26:57 IST
+  - git commit 'Milestone 3: Event Census in Signal Lab' completed
+- **StartTime:** 2026-12-22 13:08:56 IST
 

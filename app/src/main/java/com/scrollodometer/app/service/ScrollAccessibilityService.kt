@@ -8,13 +8,20 @@ import android.content.IntentFilter
 import android.os.PowerManager
 import android.view.accessibility.AccessibilityEvent
 import com.scrollodometer.app.data.ScrollTrackingRepository
+import com.scrollodometer.app.lab.EventCensusRepository
 import com.scrollodometer.app.lab.SignalLabRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 class ScrollAccessibilityService : AccessibilityService() {
 
     private var isScreenInteractive: Boolean = true
     private var screenReceiverRegistered: Boolean = false
+    private var serviceScope: CoroutineScope? = null
 
     private val screenStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -29,6 +36,8 @@ class ScrollAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         ScrollTrackingRepository.setServiceActive(true)
 
+        ensureNonTextEventMaskActive()
+
         val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
         isScreenInteractive = powerManager?.isInteractive ?: true
 
@@ -38,16 +47,45 @@ class ScrollAccessibilityService : AccessibilityService() {
         }
         registerReceiver(screenStateReceiver, filter)
         screenReceiverRegistered = true
+
+        serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+        serviceScope?.launch {
+            SignalLabRepository.isRecording.collect { isRecording ->
+                if (isRecording) {
+                    ensureNonTextEventMaskActive()
+                }
+            }
+        }
+        serviceScope?.launch {
+            EventCensusRepository.isCensusActive.collect { isCensusActive ->
+                if (isCensusActive) {
+                    ensureNonTextEventMaskActive()
+                }
+            }
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        if (!isScreenInteractive()) return
-        if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
+        val eventType = event.eventType
+        val pkgName = event.packageName?.toString()
 
-        if (SignalLabRepository.isRecording.value) {
-            SignalLabRepository.recordEvent(
-                packageName = event.packageName?.toString(),
+        if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            EventCensusRepository.updateForegroundPackage(pkgName)
+        }
+
+        if (!isScreenInteractive()) return
+
+        // Strictly filter out any text/notification event types. Never read text or content descriptions.
+        if (isTextOrNotificationEvent(eventType)) {
+            return
+        }
+
+        if (EventCensusRepository.isCensusActive.value) {
+            ensureNonTextEventMaskActive()
+            EventCensusRepository.recordCensusEvent(
+                eventType = eventType,
+                packageName = pkgName,
                 className = event.className?.toString(),
                 scrollDeltaY = event.scrollDeltaY,
                 scrollDeltaX = event.scrollDeltaX,
@@ -59,11 +97,36 @@ class ScrollAccessibilityService : AccessibilityService() {
             )
         }
 
+        if (SignalLabRepository.isRecording.value) {
+            ensureNonTextEventMaskActive()
+            SignalLabRepository.recordEvent(
+                packageName = pkgName,
+                className = event.className?.toString(),
+                scrollDeltaY = event.scrollDeltaY,
+                scrollDeltaX = event.scrollDeltaX,
+                scrollY = event.scrollY,
+                scrollX = event.scrollX,
+                fromIndex = event.fromIndex,
+                toIndex = event.toIndex,
+                itemCount = event.itemCount
+            )
+        }
+
+        if (eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
+
         val scrollDelta = extractScrollDelta(event)
         if (scrollDelta <= 0) return
 
         val packageName = event.packageName?.toString() ?: "Unknown"
         ScrollTrackingRepository.recordScroll(packageName, scrollDelta)
+    }
+
+    fun ensureNonTextEventMaskActive() {
+        val info = serviceInfo ?: return
+        if ((info.eventTypes and NON_TEXT_EVENT_MASK) != NON_TEXT_EVENT_MASK) {
+            info.eventTypes = info.eventTypes or NON_TEXT_EVENT_MASK
+            serviceInfo = info
+        }
     }
 
     override fun onInterrupt() {
@@ -73,13 +136,20 @@ class ScrollAccessibilityService : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         ScrollTrackingRepository.setServiceActive(false)
         unregisterScreenReceiver()
+        cancelServiceScope()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         ScrollTrackingRepository.setServiceActive(false)
         unregisterScreenReceiver()
+        cancelServiceScope()
         super.onDestroy()
+    }
+
+    private fun cancelServiceScope() {
+        serviceScope?.cancel()
+        serviceScope = null
     }
 
     private fun isScreenInteractive(): Boolean {
@@ -109,6 +179,26 @@ class ScrollAccessibilityService : AccessibilityService() {
                 // Ignore if already unregistered
             }
             screenReceiverRegistered = false
+        }
+    }
+
+    companion object {
+        const val NON_TEXT_EVENT_MASK = AccessibilityEvent.TYPE_VIEW_SCROLLED or
+                AccessibilityEvent.TYPE_VIEW_SELECTED or
+                AccessibilityEvent.TYPE_VIEW_CLICKED or
+                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+                AccessibilityEvent.TYPE_WINDOWS_CHANGED or
+                AccessibilityEvent.TYPE_VIEW_FOCUSED or
+                AccessibilityEvent.TYPE_TOUCH_INTERACTION_START or
+                AccessibilityEvent.TYPE_TOUCH_INTERACTION_END or
+                AccessibilityEvent.TYPE_GESTURE_DETECTION_START or
+                AccessibilityEvent.TYPE_GESTURE_DETECTION_END
+
+        fun isTextOrNotificationEvent(eventType: Int): Boolean {
+            return eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED ||
+                    eventType == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED ||
+                    eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED ||
+                    eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT
         }
     }
 }

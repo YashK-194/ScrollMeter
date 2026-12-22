@@ -36,11 +36,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +53,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.scrollodometer.app.lab.CensusTestSummary
+import com.scrollodometer.app.lab.EventCensusRepository
 import com.scrollodometer.app.lab.SignalLabRepository
 import com.scrollodometer.app.lab.TestResultSummary
 import com.scrollodometer.app.ui.theme.ScrollMeterTheme
@@ -77,11 +82,85 @@ val SIGNAL_LAB_PRESETS = listOf(
     SignalLabPreset("Horizontal Carousel", "Traps", 10, "10 swipes")
 )
 
+data class EventCensusPreset(
+    val name: String,
+    val expectedCount: Int,
+    val description: String
+)
+
+val EVENT_CENSUS_PRESETS = listOf(
+    EventCensusPreset("YouTube Shorts (20 swipes, Run 1)", 20, "20 swipes on Shorts (Run 1)"),
+    EventCensusPreset("YouTube Shorts (20 swipes, Run 2)", 20, "20 swipes on Shorts (Run 2)"),
+    EventCensusPreset("YouTube Home Feed (20s browsing)", 20, "20s browsing Home Feed"),
+    EventCensusPreset("Instagram Reels (20 swipes)", 20, "20 swipes on Instagram Reels"),
+    EventCensusPreset("TikTok", 20, "20 swipes on TikTok")
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignalLabScreen(
     onBack: () -> Unit = {}
 ) {
+    var selectedTabIndex by remember { mutableIntStateOf(0) }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            Column {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            text = "Signal Lab Engine",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back"
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                )
+
+                TabRow(selectedTabIndex = selectedTabIndex) {
+                    Tab(
+                        selected = selectedTabIndex == 0,
+                        onClick = { selectedTabIndex = 0 },
+                        text = { Text("Signal Lab", fontWeight = FontWeight.Bold) }
+                    )
+                    Tab(
+                        selected = selectedTabIndex == 1,
+                        onClick = { selectedTabIndex = 1 },
+                        text = { Text("Event Census", fontWeight = FontWeight.Bold) }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            if (selectedTabIndex == 0) {
+                SignalLabTabContent()
+            } else {
+                EventCensusTabContent()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignalLabTabContent() {
     val context = LocalContext.current
     val isRecording by SignalLabRepository.isRecording.collectAsState()
     val activeTestName by SignalLabRepository.activeTestName.collectAsState()
@@ -92,161 +171,525 @@ fun SignalLabScreen(
     var selectedCategory by remember { mutableStateOf("Continuous") }
     var selectedPreset by remember { mutableStateOf(SIGNAL_LAB_PRESETS.first()) }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Signal Lab Engine",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            if (isRecording) {
+                RecordingActiveCard(
+                    testName = activeTestName ?: "Test",
+                    expectedCount = activeTestExpectedCount,
+                    liveEventCount = recordedEvents.size,
+                    onFinishClick = {
+                        SignalLabRepository.finishTest()
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
+            } else {
+                TestSelectorCard(
+                    selectedCategory = selectedCategory,
+                    onCategorySelected = { category ->
+                        selectedCategory = category
+                        val firstInCat = SIGNAL_LAB_PRESETS.firstOrNull { it.category == category }
+                        if (firstInCat != null) {
+                            selectedPreset = firstInCat
+                        }
+                    },
+                    selectedPreset = selectedPreset,
+                    onPresetSelected = { selectedPreset = it },
+                    onStartTestClick = {
+                        SignalLabRepository.startTest(selectedPreset.name, selectedPreset.expectedCount)
+                    }
+                )
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                val reportText = SignalLabRepository.generateReportText()
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                val clip = ClipData.newPlainText("Signal Lab Report", reportText)
+                                clipboard.setPrimaryClip(clip)
+                                Toast.makeText(context, "Report copied to clipboard", Toast.LENGTH_SHORT).show()
+                            },
+                            enabled = testResults.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                            Text("Copy Report")
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                SignalLabRepository.clearAll()
+                                Toast.makeText(context, "All tests cleared", Toast.LENGTH_SHORT).show()
+                            },
+                            enabled = testResults.isNotEmpty() || isRecording,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                            Text("Clear Tests")
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = "Completed Tests (${testResults.size})",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
             )
         }
-    ) { innerPadding ->
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            color = MaterialTheme.colorScheme.background
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Recording / Controls Card
-                item {
-                    if (isRecording) {
-                        RecordingActiveCard(
-                            testName = activeTestName ?: "Test",
-                            expectedCount = activeTestExpectedCount,
-                            liveEventCount = recordedEvents.size,
-                            onFinishClick = {
-                                SignalLabRepository.finishTest()
-                            }
-                        )
-                    } else {
-                        TestSelectorCard(
-                            selectedCategory = selectedCategory,
-                            onCategorySelected = { category ->
-                                selectedCategory = category
-                                val firstInCat = SIGNAL_LAB_PRESETS.firstOrNull { it.category == category }
-                                if (firstInCat != null) {
-                                    selectedPreset = firstInCat
-                                }
-                            },
-                            selectedPreset = selectedPreset,
-                            onPresetSelected = { selectedPreset = it },
-                            onStartTestClick = {
-                                SignalLabRepository.startTest(selectedPreset.name, selectedPreset.expectedCount)
-                            }
-                        )
-                    }
-                }
 
-                // Global Actions Card
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = {
-                                        val reportText = SignalLabRepository.generateReportText()
-                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        val clip = ClipData.newPlainText("Signal Lab Report", reportText)
-                                        clipboard.setPrimaryClip(clip)
-                                        Toast.makeText(context, "Report copied to clipboard", Toast.LENGTH_SHORT).show()
-                                    },
-                                    enabled = testResults.isNotEmpty(),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.ContentCopy,
-                                        contentDescription = null,
-                                        modifier = Modifier.padding(end = 4.dp)
-                                    )
-                                    Text("Copy Report")
-                                }
-
-                                OutlinedButton(
-                                    onClick = {
-                                        SignalLabRepository.clearAll()
-                                        Toast.makeText(context, "All tests cleared", Toast.LENGTH_SHORT).show()
-                                    },
-                                    enabled = testResults.isNotEmpty() || isRecording,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = null,
-                                        modifier = Modifier.padding(end = 4.dp)
-                                    )
-                                    Text("Clear Tests")
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Completed Tests List Section
-                item {
+        if (testResults.isEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                ) {
                     Text(
-                        text = "Completed Tests (${testResults.size})",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "No test results recorded yet. Select a preset and tap 'Start Test' above.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
                     )
                 }
+            }
+        } else {
+            items(testResults) { summary ->
+                TestResultCard(summary = summary)
+            }
+        }
+    }
+}
 
-                if (testResults.isEmpty()) {
-                    item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            )
+@Composable
+private fun EventCensusTabContent() {
+    val context = LocalContext.current
+    val isCensusActive by EventCensusRepository.isCensusActive.collectAsState()
+    val currentForegroundPackage by EventCensusRepository.currentForegroundPackage.collectAsState()
+    val activeTestName by EventCensusRepository.activeTestName.collectAsState()
+    val activeExpectedCount by EventCensusRepository.activeExpectedCount.collectAsState()
+    val recordedEvents by EventCensusRepository.recordedEvents.collectAsState()
+    val censusTestResults by EventCensusRepository.censusTestResults.collectAsState()
+
+    var selectedPreset by remember { mutableStateOf(EVENT_CENSUS_PRESETS.first()) }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Foreground Pkg Indicator
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Live Foreground App:",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = currentForegroundPackage ?: "None Detected",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        // Recording or Controls Card
+        item {
+            if (isCensusActive) {
+                CensusRecordingActiveCard(
+                    testName = activeTestName ?: "Census Test",
+                    expectedCount = activeExpectedCount,
+                    liveEventCount = recordedEvents.size,
+                    foregroundPackage = currentForegroundPackage ?: "Unknown",
+                    onFinishClick = {
+                        EventCensusRepository.finishCensusTest()
+                    }
+                )
+            } else {
+                CensusSelectorCard(
+                    selectedPreset = selectedPreset,
+                    onPresetSelected = { selectedPreset = it },
+                    onStartCensusClick = {
+                        EventCensusRepository.startCensusTest(selectedPreset.name, selectedPreset.expectedCount)
+                    }
+                )
+            }
+        }
+
+        // Global Actions Card
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                val reportText = EventCensusRepository.generateCensusReportText()
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                val clip = ClipData.newPlainText("Event Census Report", reportText)
+                                clipboard.setPrimaryClip(clip)
+                                Toast.makeText(context, "Census report copied to clipboard", Toast.LENGTH_SHORT).show()
+                            },
+                            enabled = censusTestResults.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                            Text("Copy Census Report to Clipboard")
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                EventCensusRepository.clearCensus()
+                                Toast.makeText(context, "Census data cleared", Toast.LENGTH_SHORT).show()
+                            },
+                            enabled = censusTestResults.isNotEmpty() || isCensusActive,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                            Text("Clear Census Data")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Completed Census Tests Section
+        item {
+            Text(
+                text = "Completed Census Tests (${censusTestResults.size})",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        if (censusTestResults.isEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                ) {
+                    Text(
+                        text = "No event census results recorded yet. Select a preset and tap 'Start Census' above.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        } else {
+            items(censusTestResults) { summary ->
+                CensusTestResultCard(summary = summary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CensusRecordingActiveCard(
+    testName: String,
+    expectedCount: Int,
+    liveEventCount: Int,
+    foregroundPackage: String,
+    onFinishClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "🔴 CENSUS RECORDING IN PROGRESS",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
+
+            Text(
+                text = testName,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "Foreground App: $foregroundPackage",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Live Events Captured: ",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = "$liveEventCount",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Text(
+                    text = "/ Exp: $expectedCount",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            Text(
+                text = "Perform interactions in target app, then return here and tap Finish Census.",
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            Button(
+                onClick = onFinishClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Stop,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text("Finish Census")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CensusSelectorCard(
+    selectedPreset: EventCensusPreset,
+    onPresetSelected: (EventCensusPreset) -> Unit,
+    onStartCensusClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Event Census Selector",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                EVENT_CENSUS_PRESETS.forEach { preset ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPresetSelected(preset) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = (selectedPreset.name == preset.name),
+                            onClick = { onPresetSelected(preset) }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "No test results recorded yet. Select a preset and tap 'Start Test' above.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(16.dp)
+                                text = preset.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = preset.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                } else {
-                    items(testResults) { summary ->
-                        TestResultCard(summary = summary)
+                }
+            }
+
+            Button(
+                onClick = onStartCensusClick,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text("Start Census")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CensusTestResultCard(
+    summary: CensusTestSummary
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = summary.testName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Total Events: ${summary.totalEvents} / Exp: ${summary.expectedCount}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Text(
+                text = "Aggregate Groups (${summary.aggregateGroups.size}):",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+
+            summary.aggregateGroups.forEach { group ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, top = 2.dp, bottom = 2.dp)
+                ) {
+                    Text(
+                        text = "• ${group.packageName} (${group.className})",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "  Type: ${group.eventTypeName} | Count: ${group.eventCount} | Bursts: ${group.burstCount}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "  Present Fields: ${group.presentFields}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (group.samples.isNotEmpty()) {
+                        val sampleStr = group.samples.joinToString("; ") { it.toSummaryString() }
+                        Text(
+                            text = "  Samples: $sampleStr",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
                 }
             }
@@ -364,7 +807,6 @@ private fun TestSelectorCard(
                 color = MaterialTheme.colorScheme.primary
             )
 
-            // Category Chips
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -379,7 +821,6 @@ private fun TestSelectorCard(
                 }
             }
 
-            // Preset List in Category
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {

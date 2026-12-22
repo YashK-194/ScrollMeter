@@ -36,14 +36,27 @@
 - Per-view mode decision using rule matrix (package + view class + signal pattern), with fallback to approximate swipe counting for unrecognized views.
 - Traps handled: nested scroll double-counting, auto-scrolling, back-to-top jumps, horizontal swipes, system UI, screen off/locked, undefined deltas.
 
+### Initial Signal Lab Findings & Architectural Decisions (M3)
+1. **Continuous Scrolling**: Use Method A (reported pixel deltas). Method B (position diff) is dropped due to inconsistency across views.
+2. **Snap Feeds (e.g. Instagram Reels, Shorts, TikTok)**: Count swipes with Method D (swipe bursts), cross-checked by Method C (index changes), multiplied by real screen height measured at runtime. Method A is excluded for snap feeds. Detect snap views by pattern (exactly one item change per swipe burst) plus view class.
+3. **Window Content Inspection (Method E)**: Stays OFF (`canRetrieveWindowContent = false`) to strictly preserve user privacy.
+4. **Engine Filters**: Exclude default home/launcher app (resolved at runtime via `ACTION_MAIN` + `CATEGORY_HOME`), System UI (`com.android.systemui`), and recents screen. Count vertical movement only, ignoring horizontal-dominated scroll events.
+5. **Unmeasurable Apps**: Apps with no usable signal after event census are marked "not measurable" in UI and store listing rather than displaying inaccurate distance guesses.
+
+### Event Census Extension (Milestone 3)
+- Real-time event census telemetry added to Signal Lab (`EventCensusRepository.kt`) to capture and aggregate raw Accessibility scroll and view interaction events across diverse apps without inspecting window text content.
+- Dynamic non-text eventTypes mask implemented in `ScrollAccessibilityService` (strictly excluding text, notification, and content inspection types) to ensure reliable event delivery across target apps (including `com.google.android.youtube`).
+- Aggregate grouping by `(packageName, className, eventType)` measures delta availability, index jumps, swipe burst clusters, field presence, and view class signatures to classify unknown apps into continuous, snap feed, or unmeasurable categories prior to M4 counting engine integration.
+- Dedicated Census UI tab and compact plain-text census report generator (`generateCensusReportText`) with clipboard export support.
+
 ## Milestones Summary
 - M1: Project setup + phone connection & initial UI ('Today: 0 m') [Completed]
 - M2: Accessibility service, consent screen, background keep-alive guidance & debug panel [Completed]
 - M3: Signal Lab for continuous vs snap feed experiment [Completed]
-  - Signal Lab experiment screen
-  - Raw signal recorder
+  - Signal Lab experiment screen & raw signal recorder
   - 4 candidate signal calculation engines (Delta sum, Position diff, Index changes, Swipe bursts)
-  - Guided test runner
+  - Event Census extension & pattern classifier
+  - Guided test runner with category presets
   - Compact report clipboard exporter
 - M4: Counting engine, Room DB, filters & tests
 - M5: Real UI (Home, per-app breakdown, 7/30-day history charts, settings, share card)

@@ -67,6 +67,10 @@ data class SignalLabPreset(
 )
 
 val SIGNAL_LAB_PRESETS = listOf(
+    // Retest Presets
+    SignalLabPreset("R1: Reels 5s Idle & Exit", "Retest Presets", 0, "Checks phantom movement on window focus enter/leave"),
+    SignalLabPreset("R2: Reels 20 Swipes (10 Up, 10 Down) & Exit", "Retest Presets", 20, "20 swipes (10 up, 10 down) & exit"),
+    SignalLabPreset("R3: Reels 10 Fast Flicks Up", "Retest Presets", 10, "10 fast flicks up"),
     // Continuous
     SignalLabPreset("Chrome Article", "Continuous", 20, "~20 scrolls"),
     SignalLabPreset("Settings List", "Continuous", 20, "~20 scrolls"),
@@ -168,7 +172,7 @@ private fun SignalLabTabContent() {
     val recordedEvents by SignalLabRepository.recordedEvents.collectAsState()
     val testResults by SignalLabRepository.testResults.collectAsState()
 
-    var selectedCategory by remember { mutableStateOf("Continuous") }
+    var selectedCategory by remember { mutableStateOf("Retest Presets") }
     var selectedPreset by remember { mutableStateOf(SIGNAL_LAB_PRESETS.first()) }
 
     LazyColumn(
@@ -314,7 +318,6 @@ private fun EventCensusTabContent() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Foreground Pkg Indicator
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -344,7 +347,6 @@ private fun EventCensusTabContent() {
             }
         }
 
-        // Recording or Controls Card
         item {
             if (isCensusActive) {
                 CensusRecordingActiveCard(
@@ -367,7 +369,6 @@ private fun EventCensusTabContent() {
             }
         }
 
-        // Global Actions Card
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -429,7 +430,6 @@ private fun EventCensusTabContent() {
             }
         }
 
-        // Completed Census Tests Section
         item {
             Text(
                 text = "Completed Census Tests (${censusTestResults.size})",
@@ -783,7 +783,7 @@ private fun TestSelectorCard(
     onPresetSelected: (SignalLabPreset) -> Unit,
     onStartTestClick: () -> Unit
 ) {
-    val categories = listOf("Continuous", "Snap Feeds", "Traps")
+    val categories = listOf("Retest Presets", "Continuous", "Snap Feeds", "Traps")
     val filteredPresets = SIGNAL_LAB_PRESETS.filter { it.category == selectedCategory }
 
     Card(
@@ -912,8 +912,10 @@ private fun TestResultCard(
             Spacer(modifier = Modifier.height(4.dp))
 
             MethodRow(label = "Method A (Delta Sum)", value = "${summary.methodADeltaSumPx} px")
-            MethodRow(label = "Method B (Position Diff)", value = "${summary.methodBPosDiffPx} px")
-            MethodRow(label = "Method C (Index Delta)", value = "${summary.methodCIndexDelta} idx")
+            MethodRow(
+                label = "Method B (Position Diff)",
+                value = if (summary.methodADeltaSumPx == 0 && summary.methodBPosDiffPx > 0) "${summary.methodBPosDiffPx} px (fallback)" else "0 px (unused)"
+            )
             MethodRow(label = "Method D (Swipe Bursts)", value = "${summary.methodDSwipeBursts} bursts")
         }
     }

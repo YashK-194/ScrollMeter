@@ -1,14 +1,20 @@
 package com.scrollodometer.app
 
-import com.scrollodometer.app.lab.RecordedSignalEvent
 import com.scrollodometer.app.registry.CountingRule
+import com.scrollodometer.app.registry.DynamicPageHeightLearner
 import com.scrollodometer.app.registry.SupportedAppRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class SupportedAppRegistryTest {
+
+    @Before
+    fun setUp() {
+        DynamicPageHeightLearner.clear()
+    }
 
     @Test
     fun getSupportedApps_includesInstagramAndBrowsers() {
@@ -33,22 +39,22 @@ class SupportedAppRegistryTest {
     }
 
     @Test
-    fun resolveCountingRule_mapsPackagesAndViewsCorrectly() {
-        // Instagram ViewPager -> InstagramReels
-        val instagramReelsRule = SupportedAppRegistry.resolveCountingRule(
+    fun resolveCountingRule_appliesMethodAToAllInstagramViewsAndBrowsers() {
+        // Instagram ViewPager -> Method A (ContinuousScroll)
+        val instagramViewPagerRule = SupportedAppRegistry.resolveCountingRule(
             "com.instagram.android",
             "androidx.viewpager.widget.ViewPager",
             null
         )
-        assertTrue(instagramReelsRule is CountingRule.InstagramReels)
+        assertTrue(instagramViewPagerRule is CountingRule.ContinuousScroll)
 
-        // Instagram RecyclerView -> ContinuousScroll
-        val instagramFeedRule = SupportedAppRegistry.resolveCountingRule(
+        // Instagram RecyclerView -> Method A (ContinuousScroll)
+        val instagramRecyclerViewRule = SupportedAppRegistry.resolveCountingRule(
             "com.instagram.android",
             "androidx.recyclerview.widget.RecyclerView",
             null
         )
-        assertTrue(instagramFeedRule is CountingRule.ContinuousScroll)
+        assertTrue(instagramRecyclerViewRule is CountingRule.ContinuousScroll)
 
         // Chrome -> ContinuousScroll
         val chromeRule = SupportedAppRegistry.resolveCountingRule(
@@ -68,25 +74,22 @@ class SupportedAppRegistryTest {
     }
 
     @Test
-    fun evaluateInstagramReelsBurst_handlesRealMovementAndZeroMovement() {
-        val pageHeight = 1920
+    fun dynamicPageHeightLearner_learnsPageHeightFromBurstTotalsWithFallback() {
+        // Unlearned state: returns fallback screen height
+        val fallback = 2400
+        assertEquals(fallback, DynamicPageHeightLearner.getLearnedPageHeight(fallback))
 
-        // Burst with real movement
-        val eventsWithMovement = listOf(
-            RecordedSignalEvent(timestamp = 1000L, packageName = "com.instagram.android", scrollDeltaY = 500),
-            RecordedSignalEvent(timestamp = 1100L, packageName = "com.instagram.android", scrollDeltaY = 1080)
-        )
-        val (swipes1, dist1) = SupportedAppRegistry.evaluateInstagramReelsBurst(eventsWithMovement, pageHeight)
-        assertEquals(1, swipes1)
-        assertEquals(1920, dist1)
+        // Record burst totals: 2043px, 2043px, 2043px, 1000px
+        DynamicPageHeightLearner.recordBurstTotal(2043)
+        DynamicPageHeightLearner.recordBurstTotal(2043)
+        DynamicPageHeightLearner.recordBurstTotal(2043)
+        DynamicPageHeightLearner.recordBurstTotal(1000)
 
-        // Burst with zero movement
-        val eventsZeroMovement = listOf(
-            RecordedSignalEvent(timestamp = 1000L, packageName = "com.instagram.android", scrollDeltaY = 0),
-            RecordedSignalEvent(timestamp = 1100L, packageName = "com.instagram.android", scrollDeltaY = 0)
-        )
-        val (swipes2, dist2) = SupportedAppRegistry.evaluateInstagramReelsBurst(eventsZeroMovement, pageHeight)
-        assertEquals(0, swipes2)
-        assertEquals(0, dist2)
+        // Learned page height should be mode (2043)
+        assertEquals(2043, DynamicPageHeightLearner.getLearnedPageHeight(fallback))
+
+        // Clear resets learner
+        DynamicPageHeightLearner.clear()
+        assertEquals(fallback, DynamicPageHeightLearner.getLearnedPageHeight(fallback))
     }
 }

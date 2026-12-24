@@ -72,6 +72,7 @@ class ScrollAccessibilityService : AccessibilityService() {
 
         if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
             EventCensusRepository.updateForegroundPackage(pkgName)
+            SignalLabRepository.onWindowStateChanged(System.currentTimeMillis())
         }
 
         if (!isScreenInteractive()) return

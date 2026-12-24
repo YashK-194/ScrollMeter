@@ -11,4 +11,5 @@ data class RecordedSignalEvent(
     val fromIndex: Int? = null,
     val toIndex: Int? = null,
     val itemCount: Int? = null,
+    val windowStateChangeTimestamp: Long? = null
 )

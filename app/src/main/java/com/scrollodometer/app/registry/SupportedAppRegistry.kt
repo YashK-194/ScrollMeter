@@ -3,9 +3,8 @@ package com.scrollodometer.app.registry
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.net.Uri
-import com.scrollodometer.app.lab.RecordedSignalEvent
-import kotlin.math.abs
 
 enum class MeasurabilityStatus(val statusText: String) {
     MEASURABLE("measurable"),
@@ -13,15 +12,54 @@ enum class MeasurabilityStatus(val statusText: String) {
 }
 
 sealed class CountingRule {
-    object ContinuousScroll : CountingRule()
-    object InstagramReels : CountingRule()
+    object ContinuousScroll : CountingRule() // Method A: sum of reported dY
     object Unmeasurable : CountingRule()
+}
+
+/**
+ * Dynamically learns Reels / page height per device from burst totals.
+ * Uses the mode of recorded burst totals (with binning for small variations)
+ * and falls back to actual screen height if unlearned.
+ */
+object DynamicPageHeightLearner {
+    private val burstTotals = mutableListOf<Int>()
+
+    fun recordBurstTotal(sumDy: Int) {
+        if (sumDy > 0) {
+            burstTotals.add(sumDy)
+        }
+    }
+
+    fun getLearnedPageHeight(fallbackScreenHeight: Int? = null): Int {
+        if (burstTotals.isEmpty()) {
+            return fallbackScreenHeight ?: getSystemScreenHeight()
+        }
+        // Group by 50px bin to find the most popular magnitude range, then take average of samples in that bin
+        val mostPopularBin = burstTotals.groupBy { it / 50 }.maxByOrNull { it.value.size }?.value
+        if (!mostPopularBin.isNullOrEmpty()) {
+            val avg = mostPopularBin.average().toInt()
+            if (avg > 0) return avg
+        }
+        val mode = burstTotals.groupBy { it }.maxByOrNull { it.value.size }?.key
+        return mode ?: fallbackScreenHeight ?: getSystemScreenHeight()
+    }
+
+    private fun getSystemScreenHeight(): Int {
+        return try {
+            Resources.getSystem().displayMetrics.heightPixels
+        } catch (_: Exception) {
+            1920
+        }
+    }
+
+    fun clear() {
+        burstTotals.clear()
+    }
 }
 
 object SupportedAppRegistry {
 
     const val INSTAGRAM_PACKAGE = "com.instagram.android"
-    const val INSTAGRAM_REELS_VIEW_PAGER = "androidx.viewpager.widget.ViewPager"
 
     val DEFAULT_KNOWN_BROWSERS = listOf(
         "com.android.chrome",
@@ -55,7 +93,7 @@ object SupportedAppRegistry {
      */
     fun getSupportedApps(context: Context? = null): List<String> {
         val browsers = queryInstalledBrowsers(context)
-        val allBrowsers = if (browsers.isNotEmpty()) browsers else if (context == null) DEFAULT_KNOWN_BROWSERS else emptyList()
+        val allBrowsers = if (browsers.isNotEmpty()) browsers else DEFAULT_KNOWN_BROWSERS
         return (listOf(INSTAGRAM_PACKAGE) + allBrowsers).distinct()
     }
 
@@ -92,7 +130,7 @@ object SupportedAppRegistry {
 
     /**
      * Implements rule resolution: package -> counting rule per scrolling view type.
-     * Instagram ViewPager -> InstagramReels.
+     * Instagram (all surfaces: ViewPager, RecyclerView) -> ContinuousScroll (Method A: sum of reported dY).
      * Supported app -> ContinuousScroll.
      * Unsupported / unknown app -> Unmeasurable.
      */
@@ -100,9 +138,6 @@ object SupportedAppRegistry {
         if (packageName.isNullOrBlank()) return CountingRule.Unmeasurable
 
         if (packageName == INSTAGRAM_PACKAGE) {
-            if (className != null && className.contains("ViewPager")) {
-                return CountingRule.InstagramReels
-            }
             return CountingRule.ContinuousScroll
         }
 
@@ -111,32 +146,5 @@ object SupportedAppRegistry {
         }
 
         return CountingRule.Unmeasurable
-    }
-
-    /**
-     * Instagram Reels rule evaluation for a single burst:
-     * androidx.viewpager.widget.ViewPager -> 1 burst with real movement = 1 swipe;
-     * distance per swipe = screen/page height counted ONCE per burst (non-summing pairs, ignore zero movement bursts).
-     *
-     * Returns Pair(swipeCount, distancePx)
-     */
-    fun evaluateInstagramReelsBurst(
-        eventsInBurst: List<RecordedSignalEvent>,
-        pageHeightPx: Int
-    ): Pair<Int, Int> {
-        if (eventsInBurst.isEmpty()) return Pair(0, 0)
-
-        val hasRealMovement = eventsInBurst.any { event ->
-            val dy = event.scrollDeltaY
-            val sy = event.scrollY
-            val idx = event.fromIndex
-            (dy != null && abs(dy) > 0) || (sy != null && sy > 0) || (idx != null)
-        }
-
-        return if (hasRealMovement) {
-            Pair(1, pageHeightPx)
-        } else {
-            Pair(0, 0)
-        }
     }
 }

@@ -2,18 +2,20 @@ package com.scrollodometer.app
 
 import com.scrollodometer.app.lab.RecordedSignalEvent
 import com.scrollodometer.app.lab.SignalLabRepository
-import org.junit.Before
-import org.junit.Test
+import com.scrollodometer.app.registry.DynamicPageHeightLearner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 class SignalLabRepositoryTest {
 
     @Before
     fun setUp() {
         SignalLabRepository.clearAll()
+        DynamicPageHeightLearner.clear()
     }
 
     @Test
@@ -66,136 +68,91 @@ class SignalLabRepositoryTest {
     }
 
     @Test
-    fun recordEvent_sanitizesSentinelMinusOneToNull() {
-        SignalLabRepository.startTest("Test Sentinel", 5)
-        SignalLabRepository.recordEvent(
-            packageName = "test.app",
-            className = "ListView",
-            scrollDeltaY = -1,
-            scrollDeltaX = -1,
-            scrollY = -1,
-            scrollX = -1,
-            fromIndex = -1,
-            toIndex = -1,
-            itemCount = -1
-        )
-
-        assertEquals(1, SignalLabRepository.recordedEvents.value.size)
-        val event = SignalLabRepository.recordedEvents.value.first()
-        assertNull(event.scrollDeltaY)
-        assertNull(event.scrollDeltaX)
-        assertNull(event.scrollY)
-        assertNull(event.scrollX)
-        assertNull(event.fromIndex)
-        assertNull(event.toIndex)
-        assertNull(event.itemCount)
-    }
-
-    @Test
-    fun finishTest_calculatesMethodsAccurately() {
-        SignalLabRepository.startTest("Settings List", 10)
-
-        // Event 1 (t=1000): deltaY=200, scrollY=200, fromIndex=0
+    fun finishTest_evaluatesMethodAAndMethodBOnlyWhenDYMissing() {
+        // Test 1: Events with dY present -> Method A evaluated, Method B = 0
+        SignalLabRepository.startTest("DY Present Test", 10)
         SignalLabRepository.recordEvent(
             RecordedSignalEvent(
                 timestamp = 1000L,
-                packageName = "com.android.settings",
-                className = "ListView",
-                scrollDeltaY = 200,
-                scrollY = 200,
-                fromIndex = 0
+                packageName = "com.instagram.android",
+                className = "RecyclerView",
+                scrollDeltaY = 500,
+                scrollY = 500
             )
         )
-
-        // Event 2 (t=1100, gap 100ms < 400ms -> same burst): deltaY=150, scrollY=350, fromIndex=3
         SignalLabRepository.recordEvent(
             RecordedSignalEvent(
                 timestamp = 1100L,
-                packageName = "com.android.settings",
-                className = "ListView",
-                scrollDeltaY = 150,
-                scrollY = 350,
-                fromIndex = 3
-            )
-        )
-
-        // Event 3 (t=2000, gap 900ms >= 400ms -> burst 2): deltaY=300, scrollY=650, fromIndex=8
-        SignalLabRepository.recordEvent(
-            RecordedSignalEvent(
-                timestamp = 2000L,
-                packageName = "com.android.settings",
-                className = "ListView",
+                packageName = "com.instagram.android",
+                className = "RecyclerView",
                 scrollDeltaY = 300,
-                scrollY = 650,
-                fromIndex = 8
+                scrollY = 800
             )
         )
-
         SignalLabRepository.finishTest()
 
-        assertFalse(SignalLabRepository.isRecording.value)
-        assertEquals(1, SignalLabRepository.testResults.value.size)
+        val summary1 = SignalLabRepository.testResults.value.first()
+        assertEquals(800, summary1.methodADeltaSumPx)
+        assertEquals(0, summary1.methodBPosDiffPx)
 
-        val summary = SignalLabRepository.testResults.value.first()
-        assertEquals("Settings List", summary.testName)
-        assertEquals(10, summary.expectedCount)
-        assertEquals(3, summary.eventCount)
-        assertEquals("dY,sY,idx", summary.fieldsPresent)
-
-        // Method A (Delta Sum): 200 + 150 + 300 = 650
-        assertEquals(650, summary.methodADeltaSumPx)
-
-        // Method B (Pos Diff): abs(350-200) + abs(650-350) = 150 + 300 = 450
-        assertEquals(450, summary.methodBPosDiffPx)
-
-        // Method C (Index Delta): abs(3-0) + abs(8-3) = 3 + 5 = 8
-        assertEquals(8, summary.methodCIndexDelta)
-
-        // Method D (Swipe Bursts): 2 bursts (t=1000 starts burst 1, t=2000 starts burst 2)
-        assertEquals(2, summary.methodDSwipeBursts)
-    }
-
-    @Test
-    fun finishTest_instagramReels_reportsBurstBreakdownLineByLine() {
-        SignalLabRepository.startTest("Instagram Reels (20 swipes: 15 up, 5 down)", 20)
-
-        // Burst 1: Up swipe (t=1000, 1100) -> max dY = +1080, idx change +1
+        // Test 2: Events with dY missing -> Method B evaluated as fallback
+        SignalLabRepository.clearAll()
+        SignalLabRepository.startTest("DY Missing Test", 10)
         SignalLabRepository.recordEvent(
             RecordedSignalEvent(
                 timestamp = 1000L,
                 packageName = "com.instagram.android",
-                className = "androidx.viewpager.widget.ViewPager",
-                scrollDeltaY = 300,
-                fromIndex = 0
+                className = "CustomView",
+                scrollDeltaY = null,
+                scrollY = 200
             )
         )
         SignalLabRepository.recordEvent(
             RecordedSignalEvent(
                 timestamp = 1100L,
                 packageName = "com.instagram.android",
-                className = "androidx.viewpager.widget.ViewPager",
-                scrollDeltaY = 1080,
-                fromIndex = 1
+                className = "CustomView",
+                scrollDeltaY = null,
+                scrollY = 600
+            )
+        )
+        SignalLabRepository.finishTest()
+
+        val summary2 = SignalLabRepository.testResults.value.first()
+        assertEquals(0, summary2.methodADeltaSumPx)
+        assertEquals(400, summary2.methodBPosDiffPx)
+    }
+
+    @Test
+    fun windowStateDelta_flagsPhantomBurstsWhenDeltaWithin1000ms() {
+        SignalLabRepository.startTest("Phantom Burst Test", 10)
+        SignalLabRepository.onWindowStateChanged(1000L)
+
+        // Burst 1 at t=1500ms (delta = 500ms <= 1000ms) -> PHANTOM
+        SignalLabRepository.recordEvent(
+            RecordedSignalEvent(
+                timestamp = 1500L,
+                packageName = "com.instagram.android",
+                className = "ViewPager",
+                scrollDeltaY = 0
+            )
+        )
+        SignalLabRepository.recordEvent(
+            RecordedSignalEvent(
+                timestamp = 1550L,
+                packageName = "com.instagram.android",
+                className = "ViewPager",
+                scrollDeltaY = 0
             )
         )
 
-        // Burst 2: Down swipe (t=2000, 2100) -> max dY = -950, idx change -1
+        // Burst 2 at t=3000ms (delta = 2000ms > 1000ms) -> Normal
         SignalLabRepository.recordEvent(
             RecordedSignalEvent(
-                timestamp = 2000L,
+                timestamp = 3000L,
                 packageName = "com.instagram.android",
-                className = "androidx.viewpager.widget.ViewPager",
-                scrollDeltaY = -400,
-                fromIndex = 1
-            )
-        )
-        SignalLabRepository.recordEvent(
-            RecordedSignalEvent(
-                timestamp = 2100L,
-                packageName = "com.instagram.android",
-                className = "androidx.viewpager.widget.ViewPager",
-                scrollDeltaY = -950,
-                fromIndex = 0
+                className = "ViewPager",
+                scrollDeltaY = 1920
             )
         )
 
@@ -203,31 +160,38 @@ class SignalLabRepositoryTest {
 
         val summary = SignalLabRepository.testResults.value.first()
         assertEquals(2, summary.burstLines.size)
-        assertEquals("Burst 1: events=2, largest dY=+1080, index change=+1", summary.burstLines[0])
-        assertEquals("Burst 2: events=2, largest dY=-950, index change=-1", summary.burstLines[1])
+        assertTrue(summary.burstLines[0].contains("winDelta=500ms [PHANTOM]"))
+        assertFalse(summary.burstLines[1].contains("[PHANTOM]"))
+        assertTrue(summary.burstLines[1].contains("winDelta=2000ms"))
     }
 
     @Test
-    fun generateReportText_enforcesLineCountUnder60Lines() {
-        SignalLabRepository.startTest("Instagram Reels (20 swipes: 15 up, 5 down)", 20)
-        var ts = 1000L
-        for (i in 1..40) {
+    fun generateReportText_intelligent120LineBudgetWithoutSilentTruncation() {
+        SignalLabRepository.startTest("R2: Reels 20 Swipes & Exit", 20)
+        SignalLabRepository.onWindowStateChanged(1000L)
+
+        var ts = 2500L
+        // Record 150 bursts (mix of real movement and zero-movement)
+        for (i in 1..150) {
+            val dYVal = if (i % 2 == 0) 0 else 1920
             SignalLabRepository.recordEvent(
                 RecordedSignalEvent(
                     timestamp = ts,
                     packageName = "com.instagram.android",
-                    className = "androidx.viewpager.widget.ViewPager",
-                    scrollDeltaY = 500,
-                    fromIndex = i
+                    className = "ViewPager",
+                    scrollDeltaY = dYVal
                 )
             )
-            ts += 500L // Each event starts a new burst -> 40 bursts
+            ts += 500L // Each event forms its own burst
         }
         SignalLabRepository.finishTest()
 
         val reportText = SignalLabRepository.generateReportText()
-        val lineCount = reportText.lines().size
-        assertTrue("Report text lines ($lineCount) must be strictly < 60", lineCount < 60)
+        val lines = reportText.lines()
+
+        assertEquals(120, lines.size)
+        assertTrue(lines.last().startsWith("[Report trimmed: omitted"))
+        assertTrue(lines.last().contains("zero-movement bursts"))
     }
 
     @Test

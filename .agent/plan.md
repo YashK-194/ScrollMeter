@@ -77,13 +77,31 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
   - Instagram Reels rules (burst + page height, non-summing pairs, ignore zero movement) implemented
   - Measurability status tracking UI updated for supported apps
   - Lab UI updated with Instagram guided tests (Reels, Feed, Explore), YouTube/TikTok removed, compact report < 60 lines generated
-- **Duration:** N/A
 
 ### Task_14_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, and confirm alignment with user requirements.
+- **Status:** COMPLETED
+- **Updates:** Verified build and unit tests pass cleanly, updated AndroidManifest.xml queries, SupportedAppRegistry, Instagram Reels counting rules, Debug Dashboard UI with app measurability status, updated Signal Lab guided tests and report generator (< 60 lines), updated PROGRESS.md and PROJECT_BRIEF.md. Git commit 7fb1e31 pushed to GitHub origin/master. Critic agent completed code and UI verification.
+- **Acceptance Criteria:**
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+
+### Task_15_InstagramMethodA_DynamicPageHeight_RetestFramework: Update Instagram counting rules (Method A across all surfaces, Method B fallback, Method C dropped), implement dynamic page height learning for Reels, window state timestamp tracking for phantom burst flagging (<1000ms), R1/R2/R3 retest framework, 120-line intelligent report formatting, and update PROGRESS.md & PROJECT_BRIEF.md.
+- **Status:** COMPLETED
+- **Updates:** Updated PROGRESS.md & PROJECT_BRIEF.md with final Milestone 3 decisions, implemented Method A across all Instagram surfaces, dynamic page height learner for Reels, window state timestamp tracking with phantom burst flagging (<1000ms), R1/R2/R3 retest presets, 120-line intelligent report formatting without silent truncation, and updated Debug Dashboard UI. Unit tests passed.
+- **Acceptance Criteria:**
+  - Instagram counting uses Method A across all surfaces with Method B fallback and Method C dropped
+  - Dynamic page height learning and per-burst page count calculation implemented
+  - Window state change timestamp delta tracking and phantom burst flagging (<1000ms) implemented
+  - Retest presets R1, R2, R3 and intelligent 120-line report generator without silent truncation implemented
+  - PROGRESS.md and PROJECT_BRIEF.md updated with Milestone 3 final architecture decisions
+- **Duration:** N/A
+
+### Task_16_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, and confirm alignment with user requirements.
 - **Status:** IN_PROGRESS
 - **Acceptance Criteria:**
   - make sure all existing tests pass
   - build pass
   - app does not crash
-- **StartTime:** 2026-12-24 11:25:58 IST
+- **StartTime:** 2026-12-24 12:30:34 IST
 

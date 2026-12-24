@@ -72,9 +72,9 @@ val SIGNAL_LAB_PRESETS = listOf(
     SignalLabPreset("Settings List", "Continuous", 20, "~20 scrolls"),
     SignalLabPreset("Photos Gallery", "Continuous", 20, "~20 scrolls"),
     // Snap Feeds
-    SignalLabPreset("Instagram Reels", "Snap Feeds", 20, "20 swipes"),
-    SignalLabPreset("YouTube Shorts", "Snap Feeds", 20, "20 swipes"),
-    SignalLabPreset("TikTok", "Snap Feeds", 20, "20 swipes"),
+    SignalLabPreset("Instagram Reels", "Snap Feeds", 20, "20 swipes: 15 up, 5 down"),
+    SignalLabPreset("Instagram Home Feed", "Snap Feeds", 20, "20 swipes"),
+    SignalLabPreset("Instagram Explore Grid", "Snap Feeds", 20, "20 swipes"),
     // Traps
     SignalLabPreset("Home Screen Swipes", "Traps", 10, "10 swipes"),
     SignalLabPreset("Notification Pull", "Traps", 5, "5 pulls"),
@@ -89,11 +89,11 @@ data class EventCensusPreset(
 )
 
 val EVENT_CENSUS_PRESETS = listOf(
-    EventCensusPreset("YouTube Shorts (20 swipes, Run 1)", 20, "20 swipes on Shorts (Run 1)"),
-    EventCensusPreset("YouTube Shorts (20 swipes, Run 2)", 20, "20 swipes on Shorts (Run 2)"),
-    EventCensusPreset("YouTube Home Feed (20s browsing)", 20, "20s browsing Home Feed"),
     EventCensusPreset("Instagram Reels (20 swipes)", 20, "20 swipes on Instagram Reels"),
-    EventCensusPreset("TikTok", 20, "20 swipes on TikTok")
+    EventCensusPreset("Instagram Home Feed (20 swipes)", 20, "20 swipes on Instagram Home Feed"),
+    EventCensusPreset("Instagram Explore Grid (20 swipes)", 20, "20 swipes on Instagram Explore Grid"),
+    EventCensusPreset("Chrome Article (20 scrolls)", 20, "20 scrolls on Chrome Article"),
+    EventCensusPreset("Settings List (20 scrolls)", 20, "20 scrolls on Settings List")
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

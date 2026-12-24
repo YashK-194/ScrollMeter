@@ -1,7 +1,7 @@
 # PROGRESS LOG: Scroll Meter
 
 ## Current Status
-- Current Milestone: Milestone 3 - Signal Lab Experiment
+- Current Milestone: Milestone 3 - Final scope change and SupportedAppRegistry
 - Status: Complete
 
 ## Key Architecture & Setup Decisions
@@ -9,19 +9,25 @@
 - App Name: `Scroll Meter`
 - Language & UI: Kotlin + Jetpack Compose (Material 3)
 - minSdk: 28, targetSdk: 35
+- Scope Reduction: App focuses ONLY on Instagram (`com.instagram.android`) + installed Web Browsers. YouTube and TikTok support are completely removed.
+- Supported App Registry: `com.scrollodometer.app.registry.SupportedAppRegistry` pattern for package & view class rule resolution and measurability status ("measurable" vs "not measurable yet").
+- Browser Query Declaration: HTTPS Intent action declared in `AndroidManifest.xml` under `<queries>` element to query installed browsers dynamically without `QUERY_ALL_PACKAGES`.
+- Release Build Policy: Passive scroll-only event policy (`TYPE_VIEW_SCROLLED`) for release builds.
 - Git Repository & Remote: `https://github.com/YashK-194/ScrollMeter.git`
 
-## Signal Lab Initial Evaluation & Architectural Decisions
-1. Continuous scrolling: Use Method A (reported pixel deltas). Method B is dropped.
-2. Snap feeds (e.g. Instagram Reels): Count swipes with Method D (swipe bursts), cross-checked by Method C (index changes), multiplied by real screen height measured at runtime. Do not use Method A for snap feeds. Detect snap views by pattern (exactly one item change per swipe burst) plus view class, not per app.
-3. Method E (Window Content Inspection) stays OFF.
-4. Engine filters for Milestone 4: Ignore the default home/launcher app (resolved via standard `ACTION_MAIN` + `CATEGORY_HOME` intent at runtime), system UI package (`com.android.systemui`), and recents screen. Count vertical movement only and ignore events where horizontal movement dominates.
-5. Unmeasurable apps: If an app shows no usable signal after event census, mark it "not measurable" in the app UI and store listing instead of guessing.
+## Signal Lab & Supported App Registry Architecture
+1. **Continuous Scrolling (Web Browsers & Standard Views)**: Use Method A (reported pixel deltas).
+2. **Instagram Reels Counting Rules**: `androidx.viewpager.widget.ViewPager` -> 1 burst with real movement = 1 swipe; distance per swipe = screen/page height counted ONCE per burst (non-summing pairs, ignore zero-movement bursts).
+3. **Measurability Status**: `com.instagram.android` and discovered web browsers are marked `"measurable"`; all other apps are marked `"not measurable yet"`.
+4. **Engine Filters**: Exclude own app (`com.scrollodometer.app`), default home/launcher app, and System UI (`com.android.systemui`) from Lab reports and stats.
+5. **Report Constraints**: Signal Lab report length strictly enforced < 60 lines with 1 line per burst for Instagram Reels (num events, largest dY with sign, index change).
 
 ## Test Results
 - M1 Setup & UI Implementation: Complete (`testDebugUnitTest` passed)
 - M2 Accessibility Service, Consent Screen, Keep-Alive Guidance & Debug Panel: Complete (`testDebugUnitTest` passed)
 - M3 Signal Lab Experiment: Complete (`testDebugUnitTest` passed)
+- Task 13 Supported App Registry & Instagram Rules: Complete (`testDebugUnitTest` passed)
+- Task 14 Documentation, Git Commit & Push, Build & Unit Test Verification: Complete (`testDebugUnitTest` & `assembleDebug` passed)
 
 ## Completed Tasks
 - [x] Task 1: Phone connection and Android Studio project setup
@@ -36,19 +42,18 @@
 - [x] Task 10: Guided test runner with category presets (Continuous, Snap Feeds, Traps)
 - [x] Task 11: Compact report clipboard exporter (`generateReportText`)
 - [x] Task 12: Event Census telemetry engine (`EventCensusRepository.kt`) & non-text eventTypes audit
-- [x] Task 13: Signal Lab Event Census UI tab, guided census presets, and census report clipboard exporter
-- [x] Task 14: Event Census unit tests (`EventCensusRepositoryTest.kt`, `ScrollAccessibilityServiceTest.kt`) & build verification
+- [x] Task 13: Supported App Registry, Instagram Reels counting rules, browser HTTPS query declaration, and UI measurability status
+- [x] Task 14: Documentation update, git commit & push, build and unit test verification
 
-## Key Features Added in Milestone 3
-- Signal Lab experiment screen (`SignalLabScreen.kt`) with dual tabs: "Signal Lab Tests" and "Event Census"
-- Raw signal recorder (`SignalLabRepository.kt`)
-- 4 candidate signal calculation engines (Method A: Delta sum, Method B: Position diff, Method C: Index changes, Method D: Swipe bursts)
-- Guided test runner with preset test cases for Continuous apps, Snap feeds, and Traps
-- Compact report clipboard exporter for easy report sharing and analysis
-- Event Census telemetry engine (`EventCensusRepository.kt`) capturing raw accessibility scroll and view interaction events per app
-- Dynamic non-text accessibility eventTypes mask in `ScrollAccessibilityService` with zero text/notification exposure
-- YouTube and unmeasurable app classification support prior to Milestone 4 engine integration
-- Comprehensive unit test suites (`EventCensusRepositoryTest.kt`, `ScrollAccessibilityServiceTest.kt`)
+## Key Features Added in Task 13
+- `<queries>` element with HTTPS Intent action in `AndroidManifest.xml` for zero-permission browser discovery.
+- `SupportedAppRegistry.kt` (`com.scrollodometer.app.registry`) managing supported apps, measurability status map ("measurable" vs "not measurable yet"), and rule resolution (`package -> counting rule per view type`).
+- Instagram Reels rule implementation: `androidx.viewpager.widget.ViewPager` -> 1 burst with real movement = 1 swipe; distance = screen/page height counted ONCE per burst (non-summing pairs, ignore zero-movement bursts).
+- Updated guided test presets removing YouTube/TikTok and adding Instagram Reels (20 swipes: 15 up, 5 down), Instagram Home Feed, and Instagram Explore Grid.
+- 1 line per burst reporting for Instagram Reels (num events, largest dY with sign, index change) in `SignalLabRepository.kt`.
+- Filtering out own app (`com.scrollodometer.app`), system UI (`com.android.systemui`), and home launcher apps.
+- Enforced report length constraint < 60 lines.
+- Updated Debug Dashboard UI in `MainActivity.kt` & `DebugPanelCard.kt` displaying measurability status for each supported app.
 
 ## Known Issues / Blockers
 - None

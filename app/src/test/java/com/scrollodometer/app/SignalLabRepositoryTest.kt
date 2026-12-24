@@ -50,6 +50,22 @@ class SignalLabRepositoryTest {
     }
 
     @Test
+    fun recordEvent_filtersOutOwnAppSystemUiAndLauncher() {
+        SignalLabRepository.startTest("Filter Test", 10)
+
+        // Events from own app, system UI, and launcher should be ignored
+        SignalLabRepository.recordEvent("com.scrollodometer.app", "View", 100, 0, 100, 0, 0, 1, 10, 1000L)
+        SignalLabRepository.recordEvent("com.android.systemui", "View", 100, 0, 100, 0, 0, 1, 10, 1100L)
+        SignalLabRepository.recordEvent("com.android.launcher3", "View", 100, 0, 100, 0, 0, 1, 10, 1200L)
+
+        assertTrue(SignalLabRepository.recordedEvents.value.isEmpty())
+
+        // Event from valid app should be recorded
+        SignalLabRepository.recordEvent("com.instagram.android", "ViewPager", 500, 0, 500, 0, 0, 1, 10, 1300L)
+        assertEquals(1, SignalLabRepository.recordedEvents.value.size)
+    }
+
+    @Test
     fun recordEvent_sanitizesSentinelMinusOneToNull() {
         SignalLabRepository.startTest("Test Sentinel", 5)
         SignalLabRepository.recordEvent(
@@ -140,23 +156,84 @@ class SignalLabRepositoryTest {
     }
 
     @Test
-    fun generateReportText_formatsReportHeaderAndRows() {
-        SignalLabRepository.startTest("Chrome Article", 20)
-        SignalLabRepository.recordEvent("com.android.chrome", "View", 100, 0, 100, 0, null, null, null, 1000L)
+    fun finishTest_instagramReels_reportsBurstBreakdownLineByLine() {
+        SignalLabRepository.startTest("Instagram Reels (20 swipes: 15 up, 5 down)", 20)
+
+        // Burst 1: Up swipe (t=1000, 1100) -> max dY = +1080, idx change +1
+        SignalLabRepository.recordEvent(
+            RecordedSignalEvent(
+                timestamp = 1000L,
+                packageName = "com.instagram.android",
+                className = "androidx.viewpager.widget.ViewPager",
+                scrollDeltaY = 300,
+                fromIndex = 0
+            )
+        )
+        SignalLabRepository.recordEvent(
+            RecordedSignalEvent(
+                timestamp = 1100L,
+                packageName = "com.instagram.android",
+                className = "androidx.viewpager.widget.ViewPager",
+                scrollDeltaY = 1080,
+                fromIndex = 1
+            )
+        )
+
+        // Burst 2: Down swipe (t=2000, 2100) -> max dY = -950, idx change -1
+        SignalLabRepository.recordEvent(
+            RecordedSignalEvent(
+                timestamp = 2000L,
+                packageName = "com.instagram.android",
+                className = "androidx.viewpager.widget.ViewPager",
+                scrollDeltaY = -400,
+                fromIndex = 1
+            )
+        )
+        SignalLabRepository.recordEvent(
+            RecordedSignalEvent(
+                timestamp = 2100L,
+                packageName = "com.instagram.android",
+                className = "androidx.viewpager.widget.ViewPager",
+                scrollDeltaY = -950,
+                fromIndex = 0
+            )
+        )
+
         SignalLabRepository.finishTest()
 
-        val report = SignalLabRepository.generateReportText()
-        assertTrue(report.contains("=== SCROLL METER SIGNAL LAB REPORT ==="))
-        assertTrue(report.contains("Device:"))
-        assertTrue(report.contains("ydpi:"))
-        assertTrue(report.contains("Test | Exp | Evts | Fields | Method A (px) | Method B (px) | Method C (idx) | Method D (bursts)"))
-        assertTrue(report.contains("Chrome Article | 20 | 1 | dY,sY | 100 | 0 | 0 | 1"))
+        val summary = SignalLabRepository.testResults.value.first()
+        assertEquals(2, summary.burstLines.size)
+        assertEquals("Burst 1: events=2, largest dY=+1080, index change=+1", summary.burstLines[0])
+        assertEquals("Burst 2: events=2, largest dY=-950, index change=-1", summary.burstLines[1])
+    }
+
+    @Test
+    fun generateReportText_enforcesLineCountUnder60Lines() {
+        SignalLabRepository.startTest("Instagram Reels (20 swipes: 15 up, 5 down)", 20)
+        var ts = 1000L
+        for (i in 1..40) {
+            SignalLabRepository.recordEvent(
+                RecordedSignalEvent(
+                    timestamp = ts,
+                    packageName = "com.instagram.android",
+                    className = "androidx.viewpager.widget.ViewPager",
+                    scrollDeltaY = 500,
+                    fromIndex = i
+                )
+            )
+            ts += 500L // Each event starts a new burst -> 40 bursts
+        }
+        SignalLabRepository.finishTest()
+
+        val reportText = SignalLabRepository.generateReportText()
+        val lineCount = reportText.lines().size
+        assertTrue("Report text lines ($lineCount) must be strictly < 60", lineCount < 60)
     }
 
     @Test
     fun clearAll_resetsAllData() {
         SignalLabRepository.startTest("Test 1", 5)
-        SignalLabRepository.recordEvent("app", "view", 50, 0, 50, 0, 0, 1, 10)
+        SignalLabRepository.recordEvent("com.instagram.android", "view", 50, 0, 50, 0, 0, 1, 10)
         SignalLabRepository.finishTest()
 
         assertEquals(1, SignalLabRepository.testResults.value.size)

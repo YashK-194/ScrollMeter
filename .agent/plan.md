@@ -58,14 +58,32 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
   - Burst counts vs expected swipe count and first 3 raw events per type recorded
   - YouTube dedicated section included in report
   - Guided test presets and compact table report generator (< 80 lines) created with copy button
-- **Duration:** N/A
 
 ### Task_12_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, check for crashes, and git commit.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
+- **Updates:** Verified build and unit tests pass, documented decisions in PROGRESS.md & PROJECT_BRIEF.md, git commit 52fd692 pushed to GitHub origin/master. Critic agent completed full code and UI verification.
 - **Acceptance Criteria:**
   - make sure all existing tests pass
   - build pass
   - app does not crash
   - git commit 'Milestone 3: Event Census in Signal Lab' completed
-- **StartTime:** 2026-12-22 13:08:56 IST
+
+### Task_13_SupportedAppRegistryAndInstagramRules: Update docs, implement supported app registry for Instagram and web browsers without QUERY_ALL_PACKAGES, apply Instagram Reels counting rules, update measurability dashboard, and update Lab UI with Instagram guided tests and compact report (<60 lines).
+- **Status:** COMPLETED
+- **Updates:** Updated AndroidManifest.xml with HTTPS intent query, implemented SupportedAppRegistry, Instagram Reels counting rules, updated Debug Dashboard UI with app measurability status, updated Signal Lab guided tests and report generator (< 60 lines), updated PROGRESS.md and PROJECT_BRIEF.md. Unit tests passed.
+- **Acceptance Criteria:**
+  - PROGRESS.md and PROJECT_BRIEF.md updated with Milestone 3 Final Scope Change
+  - Supported app registry implemented for Instagram (com.instagram.android) and web browsers without QUERY_ALL_PACKAGES
+  - Instagram Reels rules (burst + page height, non-summing pairs, ignore zero movement) implemented
+  - Measurability status tracking UI updated for supported apps
+  - Lab UI updated with Instagram guided tests (Reels, Feed, Explore), YouTube/TikTok removed, compact report < 60 lines generated
+- **Duration:** N/A
+
+### Task_14_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, and confirm alignment with user requirements.
+- **Status:** IN_PROGRESS
+- **Acceptance Criteria:**
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+- **StartTime:** 2026-12-24 11:25:58 IST
 

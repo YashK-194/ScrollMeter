@@ -17,6 +17,7 @@ data class TestResultSummary(
     val methodBPosDiffPx: Int,
     val methodCIndexDelta: Int,
     val methodDSwipeBursts: Int,
+    val burstLines: List<String> = emptyList()
 )
 
 object SignalLabRepository {
@@ -35,6 +36,14 @@ object SignalLabRepository {
 
     private val _testResults = MutableStateFlow<List<TestResultSummary>>(emptyList())
     val testResults: StateFlow<List<TestResultSummary>> = _testResults.asStateFlow()
+
+    fun isFilteredPackage(packageName: String?): Boolean {
+        if (packageName.isNullOrBlank()) return false
+        if (packageName == "com.scrollodometer.app" || packageName == "com.android.systemui") return true
+        val lower = packageName.lowercase()
+        if (lower.contains("launcher") || lower.contains("home") || lower.contains("recents")) return true
+        return false
+    }
 
     fun startTest(testName: String, expectedCount: Int) {
         _activeTestName.value = testName
@@ -56,6 +65,7 @@ object SignalLabRepository {
         timestamp: Long = System.currentTimeMillis()
     ) {
         if (!_isRecording.value) return
+        if (isFilteredPackage(packageName)) return
 
         val event = RecordedSignalEvent(
             timestamp = timestamp,
@@ -75,6 +85,8 @@ object SignalLabRepository {
 
     fun recordEvent(event: RecordedSignalEvent) {
         if (!_isRecording.value) return
+        if (isFilteredPackage(event.packageName)) return
+
         val sanitized = event.copy(
             scrollDeltaY = sanitizeSentinel(event.scrollDeltaY),
             scrollDeltaX = sanitizeSentinel(event.scrollDeltaX),
@@ -126,9 +138,21 @@ object SignalLabRepository {
 
         for (res in _testResults.value) {
             sb.appendLine("${res.testName} | ${res.expectedCount} | ${res.eventCount} | ${res.fieldsPresent} | ${res.methodADeltaSumPx} | ${res.methodBPosDiffPx} | ${res.methodCIndexDelta} | ${res.methodDSwipeBursts}")
+            if (res.burstLines.isNotEmpty()) {
+                sb.appendLine("  Burst Breakdown:")
+                for (bLine in res.burstLines) {
+                    sb.appendLine("    $bLine")
+                }
+            }
         }
 
-        return sb.toString()
+        val lines = sb.toString().lines()
+        if (lines.size < 60) {
+            return sb.toString().trimEnd()
+        }
+
+        val truncated = lines.take(58) + "... [Report truncated to < 60 lines]"
+        return truncated.joinToString("\n")
     }
 
     private fun sanitizeSentinel(value: Int?): Int? {
@@ -140,7 +164,8 @@ object SignalLabRepository {
         expectedCount: Int,
         events: List<RecordedSignalEvent>
     ): TestResultSummary {
-        val eventCount = events.size
+        val filtered = events.filterNot { isFilteredPackage(it.packageName) }
+        val eventCount = filtered.size
 
         var deltaSum = 0
         var hasDY = false
@@ -150,7 +175,7 @@ object SignalLabRepository {
         var hasIdx = false
         var hasCnt = false
 
-        for (e in events) {
+        for (e in filtered) {
             if (e.scrollDeltaY != null && e.scrollDeltaY != 0) {
                 deltaSum += abs(e.scrollDeltaY)
                 hasDY = true
@@ -174,7 +199,7 @@ object SignalLabRepository {
 
         var posDiffSum = 0
         var prevScrollY: Int? = null
-        for (e in events) {
+        for (e in filtered) {
             val sy = e.scrollY
             if (sy != null) {
                 if (prevScrollY != null) {
@@ -186,7 +211,7 @@ object SignalLabRepository {
 
         var indexDeltaSum = 0
         var prevFromIndex: Int? = null
-        for (e in events) {
+        for (e in filtered) {
             val idx = e.fromIndex
             if (idx != null) {
                 if (prevFromIndex != null) {
@@ -196,14 +221,56 @@ object SignalLabRepository {
             }
         }
 
-        var burstCount = 0
-        var lastTimestamp: Long? = null
-        for (e in events) {
-            val prev = lastTimestamp
-            if (prev == null || (e.timestamp - prev) >= 400L) {
-                burstCount++
+        // Calculate bursts
+        val bursts = mutableListOf<MutableList<RecordedSignalEvent>>()
+        for (e in filtered) {
+            if (bursts.isEmpty()) {
+                bursts.add(mutableListOf(e))
+            } else {
+                val currentBurst = bursts.last()
+                val lastTs = currentBurst.last().timestamp
+                if ((e.timestamp - lastTs) < 400L) {
+                    currentBurst.add(e)
+                } else {
+                    bursts.add(mutableListOf(e))
+                }
             }
-            lastTimestamp = e.timestamp
+        }
+        val burstCount = bursts.size
+
+        val burstLines = mutableListOf<String>()
+        if (testName.contains("Reels", ignoreCase = true)) {
+            for ((idx, burstEvents) in bursts.withIndex()) {
+                val numEvts = burstEvents.size
+
+                // largest dY with sign
+                var largestDy: Int? = null
+                for (be in burstEvents) {
+                    val dy = be.scrollDeltaY
+                    if (dy != null && dy != 0) {
+                        if (largestDy == null || abs(dy) > abs(largestDy)) {
+                            largestDy = dy
+                        }
+                    }
+                }
+                val largestDyStr = when {
+                    largestDy == null || largestDy == 0 -> "0"
+                    largestDy > 0 -> "+$largestDy"
+                    else -> "$largestDy"
+                }
+
+                // index change
+                val firstIdx = burstEvents.mapNotNull { it.fromIndex }.firstOrNull()
+                val lastIdx = burstEvents.mapNotNull { it.toIndex ?: it.fromIndex }.lastOrNull()
+                val idxDiff = if (firstIdx != null && lastIdx != null) lastIdx - firstIdx else 0
+                val idxDiffStr = when {
+                    idxDiff > 0 -> "+$idxDiff"
+                    idxDiff < 0 -> "$idxDiff"
+                    else -> "0"
+                }
+
+                burstLines.add("Burst ${idx + 1}: events=$numEvts, largest dY=$largestDyStr, index change=$idxDiffStr")
+            }
         }
 
         val fieldsList = mutableListOf<String>()
@@ -223,7 +290,8 @@ object SignalLabRepository {
             methodADeltaSumPx = deltaSum,
             methodBPosDiffPx = posDiffSum,
             methodCIndexDelta = indexDeltaSum,
-            methodDSwipeBursts = burstCount
+            methodDSwipeBursts = burstCount,
+            burstLines = burstLines
         )
     }
 }

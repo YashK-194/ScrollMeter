@@ -18,18 +18,21 @@
 
 ## Tech Stack & Architecture
 - Kotlin + Jetpack Compose (Material 3)
-- minSdk: 28, compileSdk/targetSdk: 34 or 35 (latest stable)
+- minSdk: 28, compileSdk/targetSdk: 35 (latest stable)
 - Architecture: MVVM / Unidirectional Data Flow with ViewModel & StateFlow
 - App Registry Pattern: `com.scrollodometer.app.registry.SupportedAppRegistry`
 - Dynamic Page Height Learner: `com.scrollodometer.app.registry.DynamicPageHeightLearner` (learns device page height dynamically per device from burst totals; never hard-coded)
 - Manifest Declarations: `<queries>` HTTPS Intent action to discover installed browsers without `QUERY_ALL_PACKAGES`.
-- Persistence: Room Database (storing daily totals per app)
+- Persistence: Room Database (`com.scrollodometer.app.data.db.AppDatabase`, `DailyAppScrollEntity`, `DailyScrollDao` storing daily totals per app in `scroll_odometer_db`).
+- Counting Engine: `com.scrollodometer.app.engine.CountingEngine` (pixel math, filters, Reels-entry filter, dynamic page height swiped calculations, batched writes, midnight rollover).
+- Known-Length Test List: `KnownLengthListScreen` & `KnownLengthVerificationActivity` with 50 items x 200dp = 10,000dp height verifying engine tracking accuracy within 2% error threshold.
+- Supported Apps Dashboard: `SupportedAppsBreakdownCard`, `TodayDistanceCard`, and `ControlActionsCard` displaying total daily distance, per-app breakdown with measurability badges ("Measurable" vs "Not measurable yet"), Reels swiped count, and debug controls.
 - Release Build Policy: Passive scroll-only event policy (`TYPE_VIEW_SCROLLED`) for release builds.
 
 ## Privacy & Security (Hard Constraints)
 - 100% on-device data processing. NO internet permission (`android.permission.INTERNET` is forbidden).
 - No ads, analytics, crash-reporting SDKs, or accounts.
-- AccessibilityService: minimal and passive, listens ONLY to scroll events (`TYPE_VIEW_SCROLLED`).
+- AccessibilityService: minimal and passive, listens ONLY to scroll events (`TYPE_VIEW_SCROLLED`) & window state changes.
 - `canRetrieveWindowContent = false` (unless explicitly needed and approved).
 - NEVER perform actions (no clicks, gestures, global actions, or overlays).
 - Do NOT set `isAccessibilityTool = true`.
@@ -37,21 +40,22 @@
 - Prominent disclosure + consent: full-screen explanation before system Accessibility settings, explicit "I agree" and "No thanks" options.
 - Provide "Delete all my data" feature.
 
-## Accuracy & Signal Design (Milestone 3 Decisions)
+## Accuracy & Signal Design (Milestone 4 Architecture)
 - Odometer concept: distance content moved (scrolling up and down both count).
-- Convert pixels to real distance using actual screen density (`ydpi`).
+- Convert pixels to real distance using actual screen density (`ydpi`) with `meters = abs(dY) / ydpi * 0.0254`. Sum of absolute dY.
 - **Instagram Counting Rule**: Method A (sum of reported dY) across ALL surfaces: Reels (`ViewPager`), Home Feed (`RecyclerView`), Explore (`RecyclerView`).
 - **Reels Swiped Calculation**: Reels swiped = total movement / learned page height (`pages`). Learned dynamically per device via `DynamicPageHeightLearner` from burst totals with fallback to screen height if unlearned.
-- **Method Evaluation Policy**: Method C (index delta) dropped. Method B (position diff) kept strictly as a guarded fallback for views that report no dY.
-- **Window State & Phantom Detection**: Service tracks `lastWindowStateChangeTimestamp` on `TYPE_WINDOW_STATE_CHANGED` / `TYPE_WINDOWS_CHANGED`. Bursts with `windowStateDeltaMs <= 1000ms` flagged as `[PHANTOM]` window transition candidates.
-- Rule resolution: `SupportedAppRegistry` maps `(package, view class) -> CountingRule`.
-- Traps handled: nested scroll double-counting, auto-scrolling, back-to-top jumps, horizontal swipes, system UI, screen off/locked, undefined deltas. Excludes own app (`com.scrollodometer.app`), system UI (`com.android.systemui`), and launcher apps.
+- **Reels-Entry Filter**: Tracks `lastReelsWindowOpenTimestamp` on `TYPE_WINDOW_STATE_CHANGED`. Within 1000ms after entry, drops ONLY partial movement (`abs(dY) < 0.5 * learnedPageHeight`) while preserving full-page swipes (`abs(dY) >= 0.5 * learnedPageHeight`).
+- **Memory Buffering & Batched Writes**: In-memory accumulation with batched flushes to Room DB every 5 seconds or 20 events.
+- **Midnight Rollover**: Automatic rollover to new `yyyy-MM-dd` date string at midnight, flushing old date metrics and resetting memory buffers for the new date.
+- **Filter Pipeline**: Excludes own app (`com.scrollodometer.app`), System UI (`com.android.systemui`), default launcher package (`ACTION_MAIN` + `CATEGORY_HOME`), Recents switcher window, horizontal-dominant movement (`abs(dX) > abs(dY)`), and zero-movement events (`dY == 0`).
+- **Known-Length List Accuracy Verification**: Validated with a 10,000dp height RecyclerView test suite ensuring error percentage <= 2.0%.
 
 ## Milestones Summary
 - M1: Project setup + phone connection & initial UI ('Today: 0 m') [Completed]
 - M2: Accessibility service, consent screen, background keep-alive guidance & debug panel [Completed]
 - M3: Signal Lab, SupportedAppRegistry, Instagram Method A on all surfaces, Dynamic Page Height Learner, R1/R2/R3 Retest Framework, browser HTTPS query declaration, UI measurability status [Completed]
-- M4: Counting engine, Room DB, filters & tests
+- M4: Counting engine, Room DB, filters, unit tests, known-length test list verification screen & supported apps dashboard [Completed]
 - M5: Real UI (Home, per-app breakdown, 7/30-day history charts, settings, share card)
 - M6: Reliability + ruler calibration, multi-device emulator testing
 - M7: Play Store preparation, release bundle, policy declarations

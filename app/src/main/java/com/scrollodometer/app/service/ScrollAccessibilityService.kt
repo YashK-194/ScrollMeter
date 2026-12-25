@@ -8,6 +8,8 @@ import android.content.IntentFilter
 import android.os.PowerManager
 import android.view.accessibility.AccessibilityEvent
 import com.scrollodometer.app.data.ScrollTrackingRepository
+import com.scrollodometer.app.data.db.AppDatabase
+import com.scrollodometer.app.engine.CountingEngine
 import com.scrollodometer.app.lab.EventCensusRepository
 import com.scrollodometer.app.lab.SignalLabRepository
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +37,9 @@ class ScrollAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         ScrollTrackingRepository.setServiceActive(true)
+
+        val database = AppDatabase.getInstance(this)
+        CountingEngine.init(database.dailyScrollDao(), this)
 
         ensureNonTextEventMaskActive()
 
@@ -69,10 +74,13 @@ class ScrollAccessibilityService : AccessibilityService() {
         if (event == null) return
         val eventType = event.eventType
         val pkgName = event.packageName?.toString()
+        val className = event.className?.toString()
+        val timestampMs = System.currentTimeMillis()
 
         if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            CountingEngine.onWindowStateChanged(pkgName, className, timestampMs)
             EventCensusRepository.updateForegroundPackage(pkgName)
-            SignalLabRepository.onWindowStateChanged(System.currentTimeMillis())
+            SignalLabRepository.onWindowStateChanged(timestampMs)
         }
 
         if (!isScreenInteractive()) return
@@ -87,7 +95,7 @@ class ScrollAccessibilityService : AccessibilityService() {
             EventCensusRepository.recordCensusEvent(
                 eventType = eventType,
                 packageName = pkgName,
-                className = event.className?.toString(),
+                className = className,
                 scrollDeltaY = event.scrollDeltaY,
                 scrollDeltaX = event.scrollDeltaX,
                 scrollY = event.scrollY,
@@ -102,7 +110,7 @@ class ScrollAccessibilityService : AccessibilityService() {
             ensureNonTextEventMaskActive()
             SignalLabRepository.recordEvent(
                 packageName = pkgName,
-                className = event.className?.toString(),
+                className = className,
                 scrollDeltaY = event.scrollDeltaY,
                 scrollDeltaX = event.scrollDeltaX,
                 scrollY = event.scrollY,
@@ -115,11 +123,23 @@ class ScrollAccessibilityService : AccessibilityService() {
 
         if (eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
 
-        val scrollDelta = extractScrollDelta(event)
-        if (scrollDelta <= 0) return
+        val dY = if (event.scrollDeltaY != -1) event.scrollDeltaY else 0
+        val dX = if (event.scrollDeltaX != -1) event.scrollDeltaX else 0
 
-        val packageName = event.packageName?.toString() ?: "Unknown"
-        ScrollTrackingRepository.recordScroll(packageName, scrollDelta)
+        val ydpi = resources?.displayMetrics?.ydpi?.let { if (it > 0f) it else 160.0f } ?: 160.0f
+        val isCounted = CountingEngine.processScrollEvent(
+            packageName = pkgName,
+            dX = dX,
+            dY = dY,
+            ydpi = ydpi,
+            timestampMs = timestampMs,
+            className = className
+        )
+
+        if (isCounted) {
+            val scrollDelta = abs(dY)
+            ScrollTrackingRepository.recordScroll(pkgName ?: "Unknown", scrollDelta)
+        }
     }
 
     fun ensureNonTextEventMaskActive() {
@@ -156,20 +176,6 @@ class ScrollAccessibilityService : AccessibilityService() {
     private fun isScreenInteractive(): Boolean {
         val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
         return isScreenInteractive && (powerManager?.isInteractive ?: true)
-    }
-
-    private fun extractScrollDelta(event: AccessibilityEvent): Int {
-        val deltaY = event.scrollDeltaY
-        if (deltaY != -1 && deltaY != 0) {
-            val absY = abs(deltaY)
-            if (absY > 0) return absY
-        }
-        val deltaX = event.scrollDeltaX
-        if (deltaX != -1 && deltaX != 0) {
-            val absX = abs(deltaX)
-            if (absX > 0) return absX
-        }
-        return -1
     }
 
     private fun unregisterScreenReceiver() {

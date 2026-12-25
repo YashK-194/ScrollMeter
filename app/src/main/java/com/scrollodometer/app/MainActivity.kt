@@ -47,12 +47,18 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.scrollodometer.app.data.ConsentRepository
 import com.scrollodometer.app.data.ScrollTrackingRepository
+import com.scrollodometer.app.engine.CountingEngine
+import com.scrollodometer.app.ui.ControlActionsCard
 import com.scrollodometer.app.ui.DebugPanelCard
 import com.scrollodometer.app.ui.KeepAliveCard
+import com.scrollodometer.app.ui.KnownLengthListScreen
+import com.scrollodometer.app.ui.KnownLengthVerificationActivity
 import com.scrollodometer.app.ui.ProminentDisclosureDialog
 import com.scrollodometer.app.ui.RestrictedSettingCard
 import com.scrollodometer.app.ui.SignalLabScreen
 import com.scrollodometer.app.ui.StatusCard
+import com.scrollodometer.app.ui.SupportedAppsBreakdownCard
+import com.scrollodometer.app.ui.TodayDistanceCard
 import com.scrollodometer.app.ui.theme.ScrollMeterTheme
 import com.scrollodometer.app.util.isAccessibilityServiceEnabled
 
@@ -80,6 +86,7 @@ fun MainScreen() {
     }
 
     var showSignalLab by remember { mutableStateOf(false) }
+    var showKnownLengthVerification by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -102,6 +109,9 @@ fun MainScreen() {
     val lastScrollDeltaPx by ScrollTrackingRepository.lastScrollAmountPx.collectAsState()
     val todayTotalScrollPx by ScrollTrackingRepository.todayTotalScrollPx.collectAsState()
 
+    val metricsMap by CountingEngine.metricsFlow.collectAsState()
+    val totalMeters = metricsMap.values.sumOf { it.scrollDistanceMeters }
+
     val openAccessibilitySettings = {
         val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
         context.startActivity(intent)
@@ -120,7 +130,11 @@ fun MainScreen() {
         )
     }
 
-    if (showSignalLab) {
+    if (showKnownLengthVerification) {
+        KnownLengthListScreen(
+            onBack = { showKnownLengthVerification = false }
+        )
+    } else if (showSignalLab) {
         SignalLabScreen(
             onBack = { showSignalLab = false }
         )
@@ -163,6 +177,25 @@ fun MainScreen() {
                                 showDisclosure = true
                             } else {
                                 openAccessibilitySettings()
+                            }
+                        }
+                    )
+
+                    TodayDistanceCard(totalMeters = totalMeters)
+
+                    SupportedAppsBreakdownCard(metricsMap = metricsMap)
+
+                    ControlActionsCard(
+                        onResetTodayClick = {
+                            CountingEngine.resetTodayData()
+                            ScrollTrackingRepository.resetStats()
+                        },
+                        onOpenVerificationListClick = {
+                            try {
+                                val intent = Intent(context, KnownLengthVerificationActivity::class.java)
+                                context.startActivity(intent)
+                            } catch (_: Exception) {
+                                showKnownLengthVerification = true
                             }
                         }
                     )

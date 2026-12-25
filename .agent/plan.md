@@ -34,6 +34,7 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Android Core APIs**: `AccessibilityService` (listening for `TYPE_VIEW_SCROLLED` events)
 
 ## Implementation Steps
+**Total Duration:** 34m 2s
 
 ### Task_9_ProgressDocAndLabDecisions: Document 5 Signal Lab decisions in PROGRESS.md and update PROJECT_BRIEF.md with Milestone 3 extension details.
 - **Status:** COMPLETED
@@ -95,13 +96,44 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
   - Window state change timestamp delta tracking and phantom burst flagging (<1000ms) implemented
   - Retest presets R1, R2, R3 and intelligent 120-line report generator without silent truncation implemented
   - PROGRESS.md and PROJECT_BRIEF.md updated with Milestone 3 final architecture decisions
-- **Duration:** N/A
 
 ### Task_16_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, and confirm alignment with user requirements.
+- **Status:** COMPLETED
+- **Updates:** Verified build and unit tests pass cleanly, updated SupportedAppRegistry, Instagram Method A across all surfaces, dynamic page height learner with display metrics fallback, phantom burst flagging (<1000ms), R1/R2/R3 retest presets, 120-line intelligent report generator without silent truncation, and Debug Dashboard UI. Git commit 502ae8b pushed to GitHub origin/master. Critic agent completed full verification.
+- **Acceptance Criteria:**
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+- **Duration:** 5h 16m 9s
+
+### Task_17_RoomDbAndCountingEngine: Implement Room Database persistence, CountingEngine with pixel-to-meter ydpi math, batched writes, Reels-entry filter, dynamic page height learner, horizontal filtering, app filters, midnight rollover, unit tests, and lab code isolation.
+- **Status:** COMPLETED
+- **Updates:** Implemented Room Database (DailyAppScrollEntity, DailyScrollDao, AppDatabase), CountingEngine with pixel-to-meter ydpi math, sum of absolute dY, Reels-entry filter (<0.5 page drop vs >=0.5 page keep), dynamic page height learning for Reels, engine filters (launcher, system UI, recents, own app, horizontal movement), batched Room DB writes, midnight rollover, and unit tests. Verified assembleDebug and testDebugUnitTest pass cleanly.
+- **Acceptance Criteria:**
+  - Room Database with DailyAppScrollEntity, DailyScrollDao, and AppDatabase created
+  - CountingEngine implements ydpi pixel-to-meter conversion, Reels-entry filter, dynamic page height learner, and batched writes
+  - Engine filters out default launcher, system UI, recents, own app, and horizontal movement
+  - Midnight rollover, timezone handling, service restart/reboot persistence implemented
+  - Signal Lab and Event Census isolated to debug source set
+  - Unit tests for CountingEngine, ydpi math, midnight rollover, Reels filter, and Room DAO pass
+
+### Task_18_KnownLengthTestListAndDebugDashboardUI: Implement View-based known-length RecyclerView test list in verification screen (verified within 2%) and update Debug Dashboard UI with total meters, per-app breakdown, Reels pages, measurability status, and clear/reset button.
+- **Status:** COMPLETED
+- **Updates:** Implemented View-based RecyclerView known-length test list verification screen (10,000 dp = 1.5875 m) with 2% accuracy check, updated Today Distance UI, Supported Apps Breakdown UI (distance, Reels pages, measurability badges), and Reset Today's Data control actions. Unit tests passed.
+- **Acceptance Criteria:**
+  - View-based RecyclerView known-length test list created and verified within 2%
+  - Debug Dashboard displays today's total distance in meters and per-supported-app breakdown
+  - Measurability status ('measurable' vs 'not measurable yet') displayed per supported app
+  - Clear/Reset today's data button functional
+- **Duration:** N/A
+
+### Task_19_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, confirm alignment with user requirements, update PROGRESS.md & PROJECT_BRIEF.md, and git commit.
 - **Status:** IN_PROGRESS
 - **Acceptance Criteria:**
   - make sure all existing tests pass
   - build pass
   - app does not crash
-- **StartTime:** 2026-12-24 12:30:34 IST
+  - PROGRESS.md and PROJECT_BRIEF.md updated with Milestone 4 progress
+  - git commit 'Milestone 4: Counting engine and Room database persistence' completed
+- **StartTime:** 2026-12-25 12:34:49 IST
 

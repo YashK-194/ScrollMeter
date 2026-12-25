@@ -31,6 +31,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.KnownLengthVerificationActivity"
+            android:exported="false"
+            android:label="Known-Length Test List"
+            android:theme="@style/Theme.ScrollMeter" />
+
         <service
             android:name=".service.ScrollAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"

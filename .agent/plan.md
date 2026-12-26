@@ -34,7 +34,7 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Android Core APIs**: `AccessibilityService` (listening for `TYPE_VIEW_SCROLLED` events)
 
 ## Implementation Steps
-**Total Duration:** 34m 2s
+**Total Duration:** 16h 44m 24s
 
 ### Task_9_ProgressDocAndLabDecisions: Document 5 Signal Lab decisions in PROGRESS.md and update PROJECT_BRIEF.md with Milestone 3 extension details.
 - **Status:** COMPLETED
@@ -125,15 +125,43 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
   - Debug Dashboard displays today's total distance in meters and per-supported-app breakdown
   - Measurability status ('measurable' vs 'not measurable yet') displayed per supported app
   - Clear/Reset today's data button functional
-- **Duration:** N/A
 
 ### Task_19_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, confirm alignment with user requirements, update PROGRESS.md & PROJECT_BRIEF.md, and git commit.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
+- **Updates:** Verified build and unit tests pass cleanly, updated PROGRESS.md & PROJECT_BRIEF.md, verified Room Database persistence, CountingEngine ydpi pixel math, Reels-entry filter (<0.5 page height drop vs >=0.5 page height keep), midnight rollover, batched writes, View-based known-length verification list screen within 2%, and supported apps dashboard. Git commit 'Milestone 4: Counting engine and Room database persistence' pushed to origin/master. Critic agent completed full verification.
 - **Acceptance Criteria:**
   - make sure all existing tests pass
   - build pass
   - app does not crash
   - PROGRESS.md and PROJECT_BRIEF.md updated with Milestone 4 progress
   - git commit 'Milestone 4: Counting engine and Room database persistence' completed
-- **StartTime:** 2026-12-25 12:34:49 IST
+- **Duration:** 5h 16m 26s
+
+### Task_20_LandmarkEngineAndHomeScreen: Implement LandmarkRepository with 12 landmarks and comparison logic, preferences for ignored apps & unit system, and HomeScreen with distance formatting, landmark card, scroll vs swipes split, and per-app breakdown with ignore switches.
+- **Status:** COMPLETED
+- **Updates:** Implemented LandmarkRepository with 12 landmarks and comparison logic, UserPreferencesRepository (Metric/Imperial, ignored packages, pause tracking), HomeScreen UI with big distance banner, landmark comparison card, scroll vs swipes split card, per-app breakdown with ignore switches, and updated CountingEngine to respect pause & ignore settings. Unit tests passed.
+- **Acceptance Criteria:**
+  - LandmarkRepository with 12 landmarks and formatted approx comparison statement implemented
+  - Preferences for Metric vs Imperial unit system, ignored apps list, and pause tracking state created
+  - HomeScreen UI with formatted big distance display, landmark comparison card, continuous scroll vs swipes split card, and per-app breakdown with ignore toggles implemented
+
+### Task_21_HistoryScreenSettingsAndShareCard: Implement custom Canvas history charts (7-day bar chart & 30-day trend chart), Settings screen (units, ignored apps, pause tracking, DB wipe, accessibility check, privacy disclosure), ShareCardHelper, and bottom navigation with Material 3 styling.
+- **Status:** COMPLETED
+- **Updates:** Implemented HistoryScreen with custom Canvas 7-day bar chart & 30-day trend line chart, SettingsScreen (units, ignored apps, pause tracking, DB wipe, accessibility health check, privacy review), ShareCardHelper (1080x1350 PNG generator & FileProvider share sheet), and MainContainerScreen bottom navigation. Unit tests passed.
+- **Acceptance Criteria:**
+  - Custom Canvas bar chart (7-day) and trend chart (30-day) with empty states implemented in HistoryScreen
+  - SettingsScreen with unit selector, ignored apps manager, pause tracking switch, database wipe with confirmation dialog, accessibility service health check, and privacy review implemented
+  - ShareCardHelper with daily achievement image capture and system share sheet integration implemented
+  - Bottom navigation, top bar, Material 3 theme styling, and dark mode support added
+- **Duration:** 6h 11m 49s
+
+### Task_22_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, confirm alignment with user requirements, update PROGRESS.md & PROJECT_BRIEF.md, and git commit.
+- **Status:** IN_PROGRESS
+- **Acceptance Criteria:**
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+  - PROGRESS.md and PROJECT_BRIEF.md updated with Milestone 5 progress
+  - git commit 'Milestone 5: Real UI, landmark comparisons, history charts, settings, and share card' pushed
+- **StartTime:** 2026-12-26 11:36:00 IST
 

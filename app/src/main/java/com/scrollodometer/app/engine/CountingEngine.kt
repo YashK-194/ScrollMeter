@@ -26,6 +26,7 @@ object CountingEngine {
     const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 
     private var dao: DailyScrollDao? = null
+    private var settingsRepository: com.scrollodometer.app.data.SettingsRepository? = null
     private var scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var timeZone: TimeZone = TimeZone.getDefault()
 
@@ -55,7 +56,10 @@ object CountingEngine {
 
     fun init(dao: DailyScrollDao, context: Context? = null) {
         this.dao = dao
-        context?.let { updateDefaultLauncher(it) }
+        context?.let {
+            updateDefaultLauncher(it)
+            settingsRepository = com.scrollodometer.app.data.SettingsRepository.getInstance(it)
+        }
         scope.launch {
             loadTodayMetricsFromDao()
         }
@@ -174,6 +178,10 @@ object CountingEngine {
         className: String? = null,
         learnedPageHeight: Int? = null,
     ): Boolean {
+        // 0. Check settings pause tracking and ignored apps
+        if (settingsRepository?.isTrackingPaused?.value == true) return false
+        if (!packageName.isNullOrBlank() && settingsRepository?.isAppIgnored(packageName) == true) return false
+
         // 1. Exclude missing or own package (unless in verification mode), system UI, default launcher, recents
         if (packageName.isNullOrBlank()) return false
         if (packageName == OWN_PACKAGE_NAME && !isVerificationMode) return false

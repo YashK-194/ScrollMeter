@@ -1,7 +1,7 @@
 # PROGRESS LOG: Scroll Meter
 
 ## Current Status
-- Current Milestone: Milestone 4 - Room DB & Counting Engine Core
+- Current Milestone: Milestone 5 - Real UI, History, Settings & Share Card
 - Status: Complete
 
 ## Key Architecture & Setup Decisions
@@ -16,43 +16,21 @@
 - Room Database Layer: `com.scrollodometer.app.data.db` (`DailyAppScrollEntity`, `DailyScrollDao`, `AppDatabase` with DB name `scroll_odometer_db`).
 - Counting Engine Core: `com.scrollodometer.app.engine.CountingEngine` handles pixel-to-meter conversion, filter pipelines, Reels entry filtering, dynamic page height swiped calculation, batched memory flushing, and automatic midnight rollover.
 - Known-Length Verification List: `KnownLengthListScreen` and `KnownLengthVerificationActivity` featuring a 50-item (200dp each = 10,000dp height) RecyclerView with live error tracking to verify scroll distance accuracy within <= 2% threshold.
-- Supported Apps Dashboard: `SupportedAppsBreakdownCard`, `TodayDistanceCard`, and `ControlActionsCard` displaying total daily scroll distance, per-app distance, reels swiped count, measurability status ("Measurable" vs "Not measurable yet"), and reset actions.
+- Supported Apps Dashboard & Home Screen: `TodayDistanceCard` (with 12 landmark comparisons and Scroll vs Swipes split), `SupportedAppsBreakdownCard` (per-app distance & measurability badges), `ControlActionsCard` (reset today & verify length list), and debug cards.
+- Landmark Engine: 12 real-world landmarks (`Taj Mahal`, `Statue of Liberty`, `Big Ben`, `Space Needle`, `Eiffel Tower`, `Empire State Building`, `Burj Khalifa`, `Golden Gate Bridge`, `Mount Fuji`, `Mount Everest`, `Deep Sea Trench`, `Marathon`) scaling dynamically with total meters scrolled.
+- History & Settings Navigation: `MainContainerScreen` with Material 3 `NavigationBar` (Home, History, Settings tabs).
+- 7-Day & 30-Day Custom Canvas Charts: `HistoryScreen` featuring custom `Canvas` 7-day bar chart with animated daily height bars and 30-day trend chart with smooth path curve and primary gradient fill.
+- Settings & Preferences: `SettingsScreen` and `SettingsRepository` for Metric/Imperial unit selection, per-app tracking toggle for Instagram and Web Browsers, tracking pause switch, data deletion with M3 confirmation dialog, and accessibility service health status.
+- Social Share Card: `ShareCardHelper` rendering styled high-DPI 1080x1350 PNG achievement cards saved to app cache directory (`cache/share_cards/`) and shared via system share sheet with `FileProvider` (`com.scrollodometer.app.fileprovider`).
 - Release Build Policy: Passive scroll-only event policy (`TYPE_VIEW_SCROLLED`) for release builds.
 - Git Repository & Remote: `https://github.com/YashK-194/ScrollMeter.git`
 
-## Room DB & Counting Engine Architecture
-1. **Room Data Access Layer (`com.scrollodometer.app.data.db`)**:
-   - `DailyAppScrollEntity.kt`: Primary key `id` (`"${dateString}_${packageName}"`), `dateString`, `packageName`, `appName`, `scrollDistanceMeters`, `scrollPixels`, `reelsSwiped`, `eventCount`, `lastUpdatedMs`.
-   - `DailyScrollDao.kt`: Provides `getTodayAppTotals(dateString)`, `getTodayTotalDistance(dateString)`, `upsertAppScroll(...)`, `upsertAppScrolls(...)`, and `deleteAllData()`.
-   - `AppDatabase.kt`: Abstract `RoomDatabase` class managing database `scroll_odometer_db`.
-2. **Pixel-to-Meter Conversion**:
-   - Exact physical formula: `meters = abs(dY) / ydpi * 0.0254`. Sums absolute dY so both upward and downward scrolls accumulate distance positively.
-3. **Filter Pipeline**:
-   - Excludes default launcher package (`ACTION_MAIN` + `CATEGORY_HOME`), System UI (`com.android.systemui`), Recents switcher window, own app (`com.scrollodometer.app`), horizontal-dominant movement (`abs(dX) > abs(dY)`), and zero-movement events (`dY == 0`).
-4. **Reels-Entry Filter**:
-   - Tracks `lastReelsWindowOpenTimestamp` on `TYPE_WINDOW_STATE_CHANGED`. Within 1000ms after entry, drops ONLY partial movement (`abs(dY) < 0.5 * learnedPageHeight`) while preserving full-page swipes (`abs(dY) >= 0.5 * learnedPageHeight`).
-5. **Dynamic Page Height Learning for Reels**:
-   - Computes `reelsSwiped = (reelsPixels / learnedPageHeight).toInt()` using `DynamicPageHeightLearner` page height.
-6. **Memory Buffering & Batched Writes**:
-   - Accumulates metrics in memory and flushes to Room DB via DAO upsert every 5 seconds or 20 events.
-7. **Midnight Rollover**:
-   - Automatically detects date string change (`yyyy-MM-dd`) at midnight, flushes preceding day metrics to DB, and resets memory buffers for the new date.
-8. **Known-Length Test List (Verification Mode)**:
-   - Verification mode in `CountingEngine` isolated to `OWN_PACKAGE_NAME` when running `KnownLengthListScreen`. Verifies pixel-to-meter conversion on exact 10,000dp RecyclerView content height within <= 2.0% error margin.
-9. **Supported Apps Breakdown Dashboard**:
-   - Displays real-time today distance, per-app metrics (distance and Reels swiped count), measurability status badges, and data management controls.
-
 ## Test Results
-- M1 Setup & UI Implementation: Complete (`testDebugUnitTest` passed)
-- M2 Accessibility Service, Consent Screen, Keep-Alive Guidance & Debug Panel: Complete (`testDebugUnitTest` passed)
-- M3 Signal Lab Experiment: Complete (`testDebugUnitTest` passed)
-- Task 13 Supported App Registry & Instagram Rules: Complete (`testDebugUnitTest` passed)
-- Task 14 Documentation, Git Commit & Push, Build & Unit Test Verification: Complete (`testDebugUnitTest` & `assembleDebug` passed)
-- Task 15 Instagram Method A, Dynamic Page Height & Retest Framework: Complete (`testDebugUnitTest` & `assembleDebug` passed)
-- Task 16 Documentation Update, Git Commit & Push, Build & Unit Test Verification: Complete (`testDebugUnitTest` & `assembleDebug` passed)
 - Task 17 Room DB Data Access Layer & Counting Engine Unit Tests: Complete (38 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
 - Task 18 Known-Length Test List & Supported Apps Dashboard UI: Complete (`testDebugUnitTest` & `assembleDebug` passed)
 - Task 19 Documentation, Git Commit & Push, Build & Unit Test Verification: Complete (`testDebugUnitTest` & `assembleDebug` passed)
+- Task 21 History Screen, Settings Screen & Share Card Implementation: Complete (43 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
+- Task 22 Milestone 5 Completion & Final Verification: Complete (43 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
 
 ## Completed Tasks
 - [x] Task 1: Phone connection and Android Studio project setup
@@ -74,6 +52,8 @@
 - [x] Task 17: Room DB Data Access Layer, Counting Engine Core, Reels-entry filter, batched writes, midnight rollover, and `CountingEngineTest` unit tests
 - [x] Task 18: Known-Length Test List & Supported Apps Dashboard UI
 - [x] Task 19: Final Milestone 4 documentation update, Git commit & push, build & test verification
+- [x] Task 21: History Screen, Settings Screen & Share Card Helper (`Task_21_HistoryScreenSettingsAndShareCard`)
+- [x] Task 22: Milestone 5 Real UI, landmark comparisons, history charts, settings, share card, git commit & push (`Task_22_RunAndVerify`)
 
 ## Known Issues / Blockers
 - None

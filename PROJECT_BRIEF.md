@@ -26,7 +26,12 @@
 - Persistence: Room Database (`com.scrollodometer.app.data.db.AppDatabase`, `DailyAppScrollEntity`, `DailyScrollDao` storing daily totals per app in `scroll_odometer_db`).
 - Counting Engine: `com.scrollodometer.app.engine.CountingEngine` (pixel math, filters, Reels-entry filter, dynamic page height swiped calculations, batched writes, midnight rollover).
 - Known-Length Test List: `KnownLengthListScreen` & `KnownLengthVerificationActivity` with 50 items x 200dp = 10,000dp height verifying engine tracking accuracy within 2% error threshold.
-- Supported Apps Dashboard: `SupportedAppsBreakdownCard`, `TodayDistanceCard`, and `ControlActionsCard` displaying total daily distance, per-app breakdown with measurability badges ("Measurable" vs "Not measurable yet"), Reels swiped count, and debug controls.
+- Navigation & Material 3 UI: `MainContainerScreen` with top app bar and `NavigationBar` tabs (Home, History, Settings).
+- Supported Apps Dashboard & Home Screen: `TodayDistanceCard` (with 12 landmark comparisons and Scroll vs Swipes split), `SupportedAppsBreakdownCard`, `ControlActionsCard`, Signal Lab, debug cards.
+- Landmark Engine: 12 real-world landmarks (`Taj Mahal`, `Statue of Liberty`, `Big Ben`, `Space Needle`, `Eiffel Tower`, `Empire State Building`, `Burj Khalifa`, `Golden Gate Bridge`, `Mount Fuji`, `Mount Everest`, `Deep Sea Trench`, `Marathon`) scaling dynamically with total distance.
+- 7-Day & 30-Day Custom Canvas Charts: `HistoryScreen` featuring custom `Canvas` 7-day bar chart with daily distance bars and 30-day trend chart with smooth bezier path and gradient fill.
+- Settings & Preferences: `SettingsScreen` and `SettingsRepository` (Metric/Imperial unit selector, per-app tracking toggle for Instagram and Web Browsers, tracking pause switch, DB wipe confirmation dialog, service health check).
+- Social Share Card Helper: `ShareCardHelper` rendering styled high-DPI 1080x1350 PNG achievement cards saved to app cache directory (`cache/share_cards/`) and shared via system share sheet with `FileProvider` (`com.scrollodometer.app.fileprovider`).
 - Release Build Policy: Passive scroll-only event policy (`TYPE_VIEW_SCROLLED`) for release builds.
 
 ## Privacy & Security (Hard Constraints)
@@ -56,6 +61,6 @@
 - M2: Accessibility service, consent screen, background keep-alive guidance & debug panel [Completed]
 - M3: Signal Lab, SupportedAppRegistry, Instagram Method A on all surfaces, Dynamic Page Height Learner, R1/R2/R3 Retest Framework, browser HTTPS query declaration, UI measurability status [Completed]
 - M4: Counting engine, Room DB, filters, unit tests, known-length test list verification screen & supported apps dashboard [Completed]
-- M5: Real UI (Home, per-app breakdown, 7/30-day history charts, settings, share card)
+- M5: Real UI (Home, per-app breakdown, landmark comparisons, scroll vs swipes split, 7/30-day history charts, settings, share card) [Completed]
 - M6: Reliability + ruler calibration, multi-device emulator testing
 - M7: Play Store preparation, release bundle, policy declarations

@@ -42,6 +42,22 @@ class CountingEngineTest {
             return if (upsertedEntities.isEmpty()) null else total
         }
 
+        override fun getPastDaysTotals(limit: Int): Flow<List<com.scrollodometer.app.data.db.DailyTotalAggregate>> {
+            val aggregates = upsertedEntities
+                .groupBy { it.dateString }
+                .map { (dateStr, list) ->
+                    com.scrollodometer.app.data.db.DailyTotalAggregate(
+                        dateString = dateStr,
+                        totalDistanceMeters = list.sumOf { it.scrollDistanceMeters },
+                        totalReelsSwiped = list.sumOf { it.reelsSwiped },
+                        totalScrollPixels = list.sumOf { it.scrollPixels }
+                    )
+                }
+                .sortedByDescending { it.dateString }
+                .take(limit)
+            return flowOf(aggregates)
+        }
+
         override suspend fun upsertAppScroll(entity: DailyAppScrollEntity) {
             upsertedEntities.removeAll { it.id == entity.id }
             upsertedEntities.add(entity)

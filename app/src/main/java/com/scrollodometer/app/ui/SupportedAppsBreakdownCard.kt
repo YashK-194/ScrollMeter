@@ -23,13 +23,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.scrollodometer.app.data.SettingsRepository.UnitSystem
 import com.scrollodometer.app.engine.CountingEngine.AppScrollMetrics
 import com.scrollodometer.app.registry.SupportedAppRegistry
-import java.util.Locale
+import com.scrollodometer.app.util.UnitUtils
 
 @Composable
 fun SupportedAppsBreakdownCard(
     metricsMap: Map<String, AppScrollMetrics>,
+    unitSystem: UnitSystem = UnitSystem.METRIC,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -37,7 +39,6 @@ fun SupportedAppsBreakdownCard(
         SupportedAppRegistry.getSupportedApps(context)
     }
 
-    // Combine supported apps and any extra tracked apps in metricsMap
     val allPackages = (supportedApps + metricsMap.keys).distinct()
 
     Card(
@@ -76,7 +77,8 @@ fun SupportedAppsBreakdownCard(
                     distanceMeters = distanceMeters,
                     reelsSwiped = reelsSwiped,
                     isInstagram = (pkgName == SupportedAppRegistry.INSTAGRAM_PACKAGE),
-                    isMeasurable = isMeasurable
+                    isMeasurable = isMeasurable,
+                    unitSystem = unitSystem
                 )
 
                 if (index < allPackages.size - 1) {
@@ -94,13 +96,10 @@ private fun AppBreakdownItem(
     distanceMeters: Double,
     reelsSwiped: Int,
     isInstagram: Boolean,
-    isMeasurable: Boolean
+    isMeasurable: Boolean,
+    unitSystem: UnitSystem
 ) {
-    val formattedDistance = if (distanceMeters >= 1000.0) {
-        String.format(Locale.US, "%.1f km", distanceMeters / 1000.0)
-    } else {
-        String.format(Locale.US, "%.1f m", distanceMeters)
-    }
+    val formattedDistance = UnitUtils.formatDistance(distanceMeters, unitSystem)
 
     Column(
         modifier = Modifier.fillMaxWidth()

@@ -1,47 +1,78 @@
 package com.scrollodometer.app.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-)
+fun AppColors.toMaterialColorScheme() = if (this == BlackWhiteColors) {
+    darkColorScheme(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryContainer = card,
+        onPrimaryContainer = ink,
+        secondary = muted,
+        onSecondary = background,
+        secondaryContainer = card,
+        onSecondaryContainer = ink,
+        background = background,
+        onBackground = ink,
+        surface = card,
+        onSurface = ink,
+        surfaceVariant = card,
+        onSurfaceVariant = muted,
+        outline = line,
+        outlineVariant = line
+    )
+} else {
+    lightColorScheme(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryContainer = card,
+        onPrimaryContainer = ink,
+        secondary = muted,
+        onSecondary = background,
+        secondaryContainer = card,
+        onSecondaryContainer = ink,
+        background = background,
+        onBackground = ink,
+        surface = card,
+        onSurface = ink,
+        surfaceVariant = card,
+        onSurfaceVariant = muted,
+        outline = line,
+        outlineVariant = line
+    )
+}
 
 @Composable
 fun ScrollMeterTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    appThemeMode: AppThemeMode = AppThemeMode.CREAM_BROWN,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    Crossfade(
+        targetState = appThemeMode,
+        animationSpec = tween(durationMillis = 300),
+        label = "ThemeCrossfade"
+    ) { mode ->
+        val appColors = when (mode) {
+            AppThemeMode.CREAM_BROWN -> CreamBrownColors
+            AppThemeMode.BLACK_WHITE -> BlackWhiteColors
         }
+        val materialColorScheme = appColors.toMaterialColorScheme()
 
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        CompositionLocalProvider(
+            LocalAppColors provides appColors,
+            LocalAppTypography provides AppTypography()
+        ) {
+            MaterialTheme(
+                colorScheme = materialColorScheme,
+                typography = Typography,
+                content = content
+            )
+        }
     }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
 }

@@ -1,6 +1,10 @@
 package com.scrollodometer.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,13 +12,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Straighten
@@ -38,12 +46,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.scrollodometer.app.data.SettingsRepository.UnitSystem
 import com.scrollodometer.app.registry.SupportedAppRegistry
+import com.scrollodometer.app.ui.theme.AppColors
+import com.scrollodometer.app.ui.theme.AppShapes
+import com.scrollodometer.app.ui.theme.AppThemeMode
+import com.scrollodometer.app.ui.theme.BlackWhiteColors
+import com.scrollodometer.app.ui.theme.CreamBrownColors
 import com.scrollodometer.app.ui.theme.ScrollMeterTheme
 
 @Composable
@@ -58,7 +74,9 @@ fun SettingsScreen(
     isServiceActive: Boolean,
     onOpenAccessibilitySettings: () -> Unit,
     onReviewDisclosure: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    appThemeMode: AppThemeMode = AppThemeMode.CREAM_BROWN,
+    onAppThemeChange: (AppThemeMode) -> Unit = {}
 ) {
     val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -230,7 +248,57 @@ fun SettingsScreen(
             }
         }
 
-        // 3. Pause Tracking Switch Card
+        // 3. Theme Selection Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Palette,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Theme Selection",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ThemePreviewTile(
+                        title = "Cream & Brown",
+                        colors = CreamBrownColors,
+                        isSelected = appThemeMode == AppThemeMode.CREAM_BROWN,
+                        onClick = { onAppThemeChange(AppThemeMode.CREAM_BROWN) },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    ThemePreviewTile(
+                        title = "Black & White",
+                        colors = BlackWhiteColors,
+                        isSelected = appThemeMode == AppThemeMode.BLACK_WHITE,
+                        onClick = { onAppThemeChange(AppThemeMode.BLACK_WHITE) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // 4. Pause Tracking Switch Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -273,7 +341,7 @@ fun SettingsScreen(
             }
         }
 
-        // 4. Ignored Apps Manager Card
+        // 5. Ignored Apps Manager Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -348,7 +416,7 @@ fun SettingsScreen(
             }
         }
 
-        // 5. Privacy Policy & Disclosure Card
+        // 6. Privacy Policy & Disclosure Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -390,7 +458,7 @@ fun SettingsScreen(
             }
         }
 
-        // 6. Delete All Data Card
+        // 7. Delete All Data Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
@@ -442,6 +510,93 @@ fun SettingsScreen(
     }
 }
 
+@Composable
+private fun ThemePreviewTile(
+    title: String,
+    colors: AppColors,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else colors.line
+    val borderWidth = if (isSelected) 2.dp else 1.dp
+
+    Card(
+        modifier = modifier
+            .selectable(
+                selected = isSelected,
+                onClick = onClick,
+                role = Role.RadioButton
+            ),
+        shape = AppShapes.statTiles,
+        border = BorderStroke(borderWidth, borderColor),
+        colors = CardDefaults.cardColors(
+            containerColor = colors.background
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Live Preview Thumbnail Container
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clip(AppShapes.milestoneCards)
+                    .background(colors.card)
+                    .border(BorderStroke(1.dp, colors.line), AppShapes.milestoneCards)
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "12.4 km",
+                        color = colors.ink,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(36.dp)
+                            .height(4.dp)
+                            .clip(AppShapes.pills)
+                            .background(colors.accent)
+                    )
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = title,
+                    color = colors.ink,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f)
+                )
+
+                if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = "Selected checkmark",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
 private fun getAppName(packageName: String): String {
     return when (packageName) {
         SupportedAppRegistry.INSTAGRAM_PACKAGE -> "Instagram"
@@ -458,10 +613,12 @@ private fun getAppName(packageName: String): String {
 @Preview(showBackground = true)
 @Composable
 fun SettingsScreenPreview() {
-    ScrollMeterTheme {
+    ScrollMeterTheme(appThemeMode = AppThemeMode.CREAM_BROWN) {
         SettingsScreen(
             unitSystem = UnitSystem.METRIC,
             onUnitSystemChange = {},
+            appThemeMode = AppThemeMode.CREAM_BROWN,
+            onAppThemeChange = {},
             isTrackingPaused = false,
             onTrackingPausedChange = {},
             ignoredPackages = emptySet(),

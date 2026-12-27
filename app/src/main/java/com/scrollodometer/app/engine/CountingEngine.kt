@@ -76,6 +76,12 @@ object CountingEngine {
     private val _metricsFlow = MutableStateFlow<Map<String, AppScrollMetrics>>(emptyMap())
     val metricsFlow: StateFlow<Map<String, AppScrollMetrics>> = _metricsFlow.asStateFlow()
 
+    private val _hourlyFlow = MutableStateFlow<Map<String, HourlyScrollEntity>>(emptyMap())
+    val hourlyFlow: StateFlow<Map<String, HourlyScrollEntity>> = _hourlyFlow.asStateFlow()
+
+    private val _milestonesFlow = MutableStateFlow<Map<String, MilestoneReachedEntity>>(emptyMap())
+    val milestonesFlow: StateFlow<Map<String, MilestoneReachedEntity>> = _milestonesFlow.asStateFlow()
+
     data class AppScrollMetrics(
         val packageName: String,
         var appName: String,
@@ -179,6 +185,8 @@ object CountingEngine {
 
     private fun notifyMetricsChanged() {
         _metricsFlow.value = bufferedMetrics.toMap()
+        _hourlyFlow.value = bufferedHourlyMetrics.toMap()
+        _milestonesFlow.value = bufferedMilestones.toMap()
     }
 
     fun setDao(dao: DailyScrollDao?) {

@@ -2,6 +2,9 @@ package com.scrollodometer.app.ui
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +63,7 @@ import com.scrollodometer.app.data.db.AppDatabase
 import com.scrollodometer.app.data.db.DailyScrollDao
 import com.scrollodometer.app.engine.CountingEngine
 import com.scrollodometer.app.registry.SupportedAppRegistry
+import com.scrollodometer.app.ui.theme.AppTheme
 import com.scrollodometer.app.ui.theme.ScrollMeterTheme
 import com.scrollodometer.app.util.ShareCardHelper
 import com.scrollodometer.app.util.UnitUtils
@@ -77,9 +82,10 @@ fun MainContainerScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    val databaseDao = remember(context) {
-        dao ?: AppDatabase.getInstance(context).dailyScrollDao()
-    }
+    val db = remember(context) { AppDatabase.getInstance(context) }
+    val databaseDao = remember(context) { dao ?: db.dailyScrollDao() }
+    val hourlyDao = remember(context) { db.hourlyScrollDao() }
+    val milestoneDao = remember(context) { db.milestoneReachedDao() }
 
     val consentRepository = remember(context) { ConsentRepository(context) }
     val settingsRepository = remember(context) { SettingsRepository.getInstance(context) }
@@ -112,20 +118,55 @@ fun MainContainerScreen(
 
     val metricsMap by CountingEngine.metricsFlow.collectAsState()
     val totalMeters = metricsMap.values.sumOf { it.scrollDistanceMeters }
+    val totalSwipes = metricsMap.values.sumOf { it.swipesCount }
     val todayReelsSwiped = metricsMap[SupportedAppRegistry.INSTAGRAM_PACKAGE]?.reelsSwiped ?: 0
-
-    val scrollMeters = metricsMap.values.sumOf { m ->
-        val totalPx = m.scrollPixels + m.reelsPixels
-        if (totalPx > 0) m.scrollDistanceMeters * (m.scrollPixels.toDouble() / totalPx) else 0.0
-    }
-    val swipedMeters = metricsMap.values.sumOf { m ->
-        val totalPx = m.scrollPixels + m.reelsPixels
-        if (totalPx > 0) m.scrollDistanceMeters * (m.reelsPixels.toDouble() / totalPx) else 0.0
-    }
+    val appMetricsList = remember(metricsMap) { metricsMap.values.toList() }
 
     val unitSystem by settingsRepository.unitSystem.collectAsState()
+    val appThemeMode by settingsRepository.appTheme.collectAsState()
     val isTrackingPaused by settingsRepository.isTrackingPaused.collectAsState()
     val ignoredPackages by settingsRepository.ignoredPackages.collectAsState()
+
+    // Query past days totals for yesterday comparison
+    val pastDaysTotals by databaseDao.getPastDaysTotals(2).collectAsState(initial = emptyList())
+    val currentDateStr = remember { CountingEngine.formatDate(System.currentTimeMillis()) }
+    val yesterdayDateStr = remember { CountingEngine.formatDate(System.currentTimeMillis() - 86400000L) }
+    val yesterdayAggregate = remember(pastDaysTotals, yesterdayDateStr) {
+        pastDaysTotals.find { it.dateString == yesterdayDateStr }
+    }
+    val yesterdayMeters = yesterdayAggregate?.totalDistanceMeters
+    val yesterdaySwipes = yesterdayAggregate?.totalSwipesCount
+
+    // Query hourly distribution
+    val dbHourlyList by hourlyDao.getHourlyScrollsForDate(currentDateStr).collectAsState(initial = emptyList())
+    val bufferedHourlyMap by CountingEngine.hourlyFlow.collectAsState()
+    val hourlyMetersMap = remember(dbHourlyList, bufferedHourlyMap) {
+        val map = mutableMapOf<Int, Double>()
+        dbHourlyList.forEach { entity ->
+            map[entity.hour] = (map[entity.hour] ?: 0.0) + entity.distanceMeters
+        }
+        bufferedHourlyMap.values.forEach { entity ->
+            val existing = map[entity.hour] ?: 0.0
+            if (entity.distanceMeters > existing) {
+                map[entity.hour] = entity.distanceMeters
+            }
+        }
+        map.toMap()
+    }
+
+    // Query milestones reached
+    val dbMilestoneList by milestoneDao.getMilestonesReachedForDate(currentDateStr).collectAsState(initial = emptyList())
+    val bufferedMilestonesMap by CountingEngine.milestonesFlow.collectAsState()
+    val reachedMilestonesMap = remember(dbMilestoneList, bufferedMilestonesMap) {
+        val map = mutableMapOf<String, Long>()
+        dbMilestoneList.forEach { entity ->
+            map[entity.milestoneId] = entity.reachedTimestampMs
+        }
+        bufferedMilestonesMap.values.forEach { entity ->
+            map[entity.milestoneId] = entity.reachedTimestampMs
+        }
+        map.toMap()
+    }
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
 
@@ -151,44 +192,50 @@ fun MainContainerScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = when (selectedTabIndex) {
-                            0 -> "Scroll Meter"
-                            1 -> "Scroll History"
-                            2 -> "Settings"
-                            else -> "Scroll Meter"
-                        },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            ShareCardHelper.shareTodayCard(
-                                context = context,
-                                todayMeters = totalMeters,
-                                todayReelsSwiped = todayReelsSwiped,
-                                unitSystem = unitSystem
+            if (selectedTabIndex != 0) {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            text = when (selectedTabIndex) {
+                                1 -> "Scroll History"
+                                2 -> "Settings"
+                                else -> "Scroll Meter"
+                            },
+                            style = AppTheme.typography.sectionTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = AppTheme.colors.ink
+                        )
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                ShareCardHelper.shareTodayCard(
+                                    context = context,
+                                    todayMeters = totalMeters,
+                                    todayReelsSwiped = todayReelsSwiped,
+                                    unitSystem = unitSystem
+                                )
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Share Today's Card",
+                                tint = AppTheme.colors.ink
                             )
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Share Today's Card"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = AppTheme.colors.card,
+                        titleContentColor = AppTheme.colors.ink
+                    )
                 )
-            )
+            }
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = AppTheme.colors.card,
+                contentColor = AppTheme.colors.ink
+            ) {
                 NavigationBarItem(
                     selected = selectedTabIndex == 0,
                     onClick = { selectedTabIndex = 0 },
@@ -198,7 +245,14 @@ fun MainContainerScreen(
                             contentDescription = "Home"
                         )
                     },
-                    label = { Text("Home") }
+                    label = { Text("Home") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = AppTheme.colors.onAccent,
+                        selectedTextColor = AppTheme.colors.accent,
+                        indicatorColor = AppTheme.colors.accent,
+                        unselectedIconColor = AppTheme.colors.muted,
+                        unselectedTextColor = AppTheme.colors.muted
+                    )
                 )
                 NavigationBarItem(
                     selected = selectedTabIndex == 1,
@@ -209,7 +263,14 @@ fun MainContainerScreen(
                             contentDescription = "History"
                         )
                     },
-                    label = { Text("History") }
+                    label = { Text("History") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = AppTheme.colors.onAccent,
+                        selectedTextColor = AppTheme.colors.accent,
+                        indicatorColor = AppTheme.colors.accent,
+                        unselectedIconColor = AppTheme.colors.muted,
+                        unselectedTextColor = AppTheme.colors.muted
+                    )
                 )
                 NavigationBarItem(
                     selected = selectedTabIndex == 2,
@@ -220,7 +281,14 @@ fun MainContainerScreen(
                             contentDescription = "Settings"
                         )
                     },
-                    label = { Text("Settings") }
+                    label = { Text("Settings") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = AppTheme.colors.onAccent,
+                        selectedTextColor = AppTheme.colors.accent,
+                        indicatorColor = AppTheme.colors.accent,
+                        unselectedIconColor = AppTheme.colors.muted,
+                        unselectedTextColor = AppTheme.colors.muted
+                    )
                 )
             }
         }
@@ -229,110 +297,128 @@ fun MainContainerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            color = MaterialTheme.colorScheme.background
+            color = AppTheme.colors.background
         ) {
             when (selectedTabIndex) {
                 0 -> {
-                    // Home Screen Body
+                    // Redesigned Home Screen Body
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        StatusCard(
-                            isTrackingOn = isTrackingOn,
-                            onConfigureClick = {
-                                if (!consentRepository.isConsentGiven) {
-                                    showDisclosure = true
-                                } else {
-                                    openAccessibilitySettings()
-                                }
-                            }
-                        )
-
-                        TodayDistanceCard(
+                        RedesignedHomeScreen(
                             totalMeters = totalMeters,
-                            scrollMeters = scrollMeters,
-                            swipedMeters = swipedMeters,
-                            unitSystem = unitSystem
-                        )
-
-                        SupportedAppsBreakdownCard(
-                            metricsMap = metricsMap,
-                            unitSystem = unitSystem
-                        )
-
-                        ControlActionsCard(
-                            onResetTodayClick = {
-                                CountingEngine.resetTodayData()
-                                ScrollTrackingRepository.resetStats()
+                            totalSwipes = totalSwipes,
+                            yesterdayMeters = yesterdayMeters,
+                            yesterdaySwipes = yesterdaySwipes,
+                            hourlyMap = hourlyMetersMap,
+                            appMetricsList = appMetricsList,
+                            reachedMilestonesMap = reachedMilestonesMap,
+                            unitSystem = unitSystem,
+                            isTrackingOn = isTrackingOn,
+                            isTrackingPaused = isTrackingPaused,
+                            onTogglePause = {
+                                settingsRepository.setTrackingPaused(!isTrackingPaused)
                             },
-                            onOpenVerificationListClick = onOpenVerificationList
+                            onOpenAccessibility = openAccessibilitySettings,
+                            onShareClick = {
+                                ShareCardHelper.shareTodayCard(
+                                    context = context,
+                                    todayMeters = totalMeters,
+                                    todayReelsSwiped = todayReelsSwiped,
+                                    unitSystem = unitSystem
+                                )
+                            }
                         )
 
-                        // Signal Lab Entry Card
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
+                        // Developer & Control Tools
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ControlActionsCard(
+                                onResetTodayClick = {
+                                    CountingEngine.resetTodayData()
+                                    ScrollTrackingRepository.resetStats()
+                                },
+                                onOpenVerificationListClick = onOpenVerificationList
+                            )
+
+                            // Signal Lab Entry Card
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = AppTheme.shapes.cards,
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = AppTheme.colors.card,
+                                    contentColor = AppTheme.colors.ink
+                                ),
+                                border = androidx.compose.foundation.BorderStroke(AppTheme.shapes.borderWidth, AppTheme.colors.line)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Science,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Science,
+                                            contentDescription = null,
+                                            tint = AppTheme.colors.accent
+                                        )
+                                        Text(
+                                            text = "Signal Lab Engine",
+                                            style = AppTheme.typography.sectionTitle,
+                                            color = AppTheme.colors.ink,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+
                                     Text(
-                                        text = "Signal Lab Engine",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        text = "Record accessibility scroll signals across apps and generate method evaluation reports.",
+                                        style = AppTheme.typography.body,
+                                        color = AppTheme.colors.muted
                                     )
-                                }
 
-                                Text(
-                                    text = "Record accessibility scroll signals across apps and generate method evaluation reports.",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
+                                    Spacer(modifier = Modifier.height(4.dp))
 
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                androidx.compose.material3.Button(
-                                    onClick = onOpenSignalLab,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Open Signal Lab")
+                                    androidx.compose.material3.Button(
+                                        onClick = onOpenSignalLab,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                            containerColor = AppTheme.colors.accent,
+                                            contentColor = AppTheme.colors.onAccent
+                                        )
+                                    ) {
+                                        Text("Open Signal Lab", fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
+
+                            DebugPanelCard(
+                                totalEvents = totalEvents,
+                                lastAppPackage = lastAppPackage,
+                                lastScrollDeltaPx = lastScrollDeltaPx,
+                                todayTotalScrollPx = todayTotalScrollPx,
+                                onResetClick = {
+                                    ScrollTrackingRepository.resetStats()
+                                },
+                                onOpenDebugMetricsCheck = onOpenDebugMetricsCheck
+                            )
+
+                            RestrictedSettingCard()
+
+                            KeepAliveCard()
                         }
-
-                        DebugPanelCard(
-                            totalEvents = totalEvents,
-                            lastAppPackage = lastAppPackage,
-                            lastScrollDeltaPx = lastScrollDeltaPx,
-                            todayTotalScrollPx = todayTotalScrollPx,
-                            onResetClick = {
-                                ScrollTrackingRepository.resetStats()
-                            },
-                            onOpenDebugMetricsCheck = onOpenDebugMetricsCheck
-                        )
-
-                        RestrictedSettingCard()
-
-                        KeepAliveCard()
                     }
                 }
                 1 -> {
@@ -348,6 +434,10 @@ fun MainContainerScreen(
                         unitSystem = unitSystem,
                         onUnitSystemChange = { newSystem ->
                             settingsRepository.setUnitSystem(newSystem)
+                        },
+                        appThemeMode = appThemeMode,
+                        onAppThemeChange = { mode ->
+                            settingsRepository.setAppTheme(mode)
                         },
                         isTrackingPaused = isTrackingPaused,
                         onTrackingPausedChange = { paused ->

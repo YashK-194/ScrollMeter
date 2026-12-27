@@ -6,12 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
+import com.scrollodometer.app.data.SettingsRepository
 import com.scrollodometer.app.ui.DebugMetricsCheckScreen
 import com.scrollodometer.app.ui.KnownLengthListScreen
 import com.scrollodometer.app.ui.KnownLengthVerificationActivity
@@ -24,7 +26,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ScrollMeterTheme {
+            val context = LocalContext.current
+            val settingsRepository = remember(context) { SettingsRepository.getInstance(context) }
+            val appThemeMode by settingsRepository.appTheme.collectAsState()
+            ScrollMeterTheme(appThemeMode = appThemeMode) {
                 MainScreen()
             }
         }

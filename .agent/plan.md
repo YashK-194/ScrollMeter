@@ -34,7 +34,7 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Android Core APIs**: `AccessibilityService` (listening for `TYPE_VIEW_SCROLLED` events)
 
 ## Implementation Steps
-**Total Duration:** 17h 45m 11s
+**Total Duration:** 23h 3m 16s
 
 ### Task_9_ProgressDocAndLabDecisions: Document 5 Signal Lab decisions in PROGRESS.md and update PROJECT_BRIEF.md with Milestone 3 extension details.
 - **Status:** COMPLETED
@@ -174,15 +174,40 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
   - Room DB Migration 1->2 implemented adding swipesCount to daily_app_scroll, hourly_scroll table, and milestone_reached table preserving existing user data
   - CountingEngine updated with swipe burst grouping (<400ms gap), snap feed swipe detection, 24 hourly buckets, and milestone reach timestamp detection
   - Unit tests for DB migration 1->2, swipe telemetry, hourly buckets, and milestone reach times pass
-- **Duration:** N/A
 
 ### Task_24_DebugMetricsCheckAndVerify: Implement Debug-Only Metrics Check screen (today totals, per-app swipes & distance, 24 hourly buckets, milestone reach times, yesterday comparisons), run unit tests & build verification, instruct critic_agent to verify application stability (no crashes) and UI alignment, update docs, and git commit.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
+- **Updates:** Verified build and unit tests pass cleanly, updated PROGRESS.md & PROJECT_BRIEF.md, verified DebugMetricsCheckScreen UI, Room DB Migration 1->2 SQL data preservation, CountingEngine swipe burst detection (<400ms gap), local 24-hour bucketing, and milestone reach timestamp detection. Git commit pushed to origin/master. Critic agent completed full verification.
 - **Acceptance Criteria:**
   - Debug-Only Metrics Check screen created displaying today totals, per-app swipes/distance, 24 hourly buckets, milestone reach times, and yesterday comparisons
   - make sure all existing tests pass
   - build pass
   - app does not crash
   - git commit 'Phase 2 Milestone 1: Audit, data layer migration, swipe telemetry, and metrics check' completed
-- **StartTime:** 2026-12-27 00:40:45 IST
+- **Duration:** 5h 22m 33s
+
+### Task_25_DesignSystemThemeEngineAndSettings: Implement DM Sans font family, Design System M3 tokens & Theme Engine for Cream & Brown and Black & White themes with cross-fade, theme preview tiles in SettingsScreen, and theme repository unit tests.
+- **Status:** COMPLETED
+- **Updates:** Implemented Design System M3 tokens, DM Sans font family typography, Cream & Brown and Black & White themes with smooth Compose Crossfade, theme selection tiles in SettingsScreen, and ThemeRepositoryTest unit tests. All 58 unit tests passed cleanly.
+- **Acceptance Criteria:**
+  - DM Sans font family added and integrated into Compose typography (ExtraBold 72sp hero, 30sp title, 18sp section, 16sp body, 13sp meta)
+  - Cream & Brown default theme and Black & White theme implemented with exact color palettes, flat 1dp borders, 20dp padding, rounded shape tokens, and smooth Compose cross-fade
+  - SettingsScreen updated with Cream & Brown and Black & White theme preview tiles with selection checkmark
+  - Theme repository unit tests pass
+- **Duration:** N/A
+
+### Task_26_RedesignedHomeScreenAndRunVerify: Build redesigned Home Screen (Header, Hero card, 2x2 stat tiles, 24-hour chart card, By App card with real launcher icons, continuous Road milestone feed with phone marker, animations), update bottom nav bar, run unit tests, verify stability, and git commit.
+- **Status:** IN_PROGRESS
+- **Acceptance Criteria:**
+  - Redesigned Home Screen implemented with Header, 72sp Hero card with vs-yesterday comparison chip & next landmark progress bar
+  - 2x2 stat tiles (total swipes, avg swipe, busiest hour, top app) and 24-hour chart card with peak hour highlighting implemented
+  - By App card showing real launcher icons (13dp rounded), swipe count, distance, percentage implemented
+  - Continuous Road milestone feed implemented with 44dp rounded road, 3dp center lane, 30x44dp phone icon marker with pulsing ring, 76dp milestone cards, and landmark ladder
+  - Animations for card stagger rise, count-up hero number, progress fill, growing hourly bars, road lane draw, pulsing phone marker implemented
+  - Bottom nav bar selection pill animated
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+  - git commit 'Phase 2 Milestone 2: Design system, themes, and redesigned Home screen' completed
+- **StartTime:** 2026-12-27 11:55:48 IST
 

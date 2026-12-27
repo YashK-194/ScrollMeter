@@ -5,6 +5,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import com.scrollodometer.app.data.db.DailyAppScrollEntity
 import com.scrollodometer.app.data.db.DailyScrollDao
+import com.scrollodometer.app.data.db.HourlyScrollDao
+import com.scrollodometer.app.data.db.HourlyScrollEntity
+import com.scrollodometer.app.data.db.MilestoneReachedDao
+import com.scrollodometer.app.data.db.MilestoneReachedEntity
 import com.scrollodometer.app.registry.DynamicPageHeightLearner
 import com.scrollodometer.app.registry.SupportedAppRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -15,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -25,7 +30,31 @@ object CountingEngine {
     const val OWN_PACKAGE_NAME = "com.scrollodometer.app"
     const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 
+    data class MilestoneDefinition(
+        val id: String,
+        val name: String,
+        val thresholdMeters: Double
+    )
+
+    val ALL_MILESTONES = listOf(
+        MilestoneDefinition("city_bus", "City bus", 12.0),
+        MilestoneDefinition("blue_whale", "Blue whale", 30.0),
+        MilestoneDefinition("taj_mahal", "Taj Mahal", 73.0),
+        MilestoneDefinition("statue_of_liberty", "Statue of Liberty", 93.0),
+        MilestoneDefinition("great_pyramid", "Great Pyramid", 139.0),
+        MilestoneDefinition("eiffel_tower", "Eiffel Tower", 330.0),
+        MilestoneDefinition("empire_state_building", "Empire State Building", 443.0),
+        MilestoneDefinition("burj_khalifa", "Burj Khalifa", 828.0),
+        MilestoneDefinition("golden_gate_bridge", "Golden Gate Bridge", 2700.0),
+        MilestoneDefinition("mount_everest", "Mount Everest", 8800.0),
+        MilestoneDefinition("marathon", "Marathon", 42000.0),
+        MilestoneDefinition("iss_orbit", "ISS orbit altitude", 400000.0)
+    )
+
     private var dao: DailyScrollDao? = null
+    private var hourlyDao: HourlyScrollDao? = null
+    private var milestoneDao: MilestoneReachedDao? = null
+
     private var settingsRepository: com.scrollodometer.app.data.SettingsRepository? = null
     private var scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var timeZone: TimeZone = TimeZone.getDefault()
@@ -40,6 +69,10 @@ object CountingEngine {
     private var isVerificationMode: Boolean = false
 
     private val bufferedMetrics = mutableMapOf<String, AppScrollMetrics>()
+    private val bufferedHourlyMetrics = mutableMapOf<String, HourlyScrollEntity>()
+    private val bufferedMilestones = mutableMapOf<String, MilestoneReachedEntity>()
+    private val lastScrollTimestampMap = mutableMapOf<String, Long>()
+
     private val _metricsFlow = MutableStateFlow<Map<String, AppScrollMetrics>>(emptyMap())
     val metricsFlow: StateFlow<Map<String, AppScrollMetrics>> = _metricsFlow.asStateFlow()
 
@@ -52,13 +85,25 @@ object CountingEngine {
         var reelsSwiped: Int = 0,
         var eventCount: Long = 0L,
         var lastUpdatedMs: Long = 0L,
+        var swipesCount: Int = 0,
     )
 
-    fun init(dao: DailyScrollDao, context: Context? = null) {
+    fun init(
+        dao: DailyScrollDao,
+        context: Context? = null,
+        hourlyScrollDao: HourlyScrollDao? = null,
+        milestoneReachedDao: MilestoneReachedDao? = null
+    ) {
         this.dao = dao
-        context?.let {
-            updateDefaultLauncher(it)
-            settingsRepository = com.scrollodometer.app.data.SettingsRepository.getInstance(it)
+        if (context != null) {
+            val db = com.scrollodometer.app.data.db.AppDatabase.getInstance(context)
+            this.hourlyDao = hourlyScrollDao ?: db.hourlyScrollDao()
+            this.milestoneDao = milestoneReachedDao ?: db.milestoneReachedDao()
+            updateDefaultLauncher(context)
+            settingsRepository = com.scrollodometer.app.data.SettingsRepository.getInstance(context)
+        } else {
+            this.hourlyDao = hourlyScrollDao
+            this.milestoneDao = milestoneReachedDao
         }
         scope.launch {
             loadTodayMetricsFromDao()
@@ -79,9 +124,16 @@ object CountingEngine {
                         reelsPixels = 0L,
                         reelsSwiped = entity.reelsSwiped,
                         eventCount = entity.eventCount,
-                        lastUpdatedMs = entity.lastUpdatedMs
+                        lastUpdatedMs = entity.lastUpdatedMs,
+                        swipesCount = entity.swipesCount
                     )
                 }
+            }
+            hourlyDao?.getHourlyScrollsListForDate(currentDateString)?.forEach { hourlyEntity ->
+                bufferedHourlyMetrics[hourlyEntity.id] = hourlyEntity
+            }
+            milestoneDao?.getMilestonesReachedListForDate(currentDateString)?.forEach { milestoneEntity ->
+                bufferedMilestones[milestoneEntity.id] = milestoneEntity
             }
             notifyMetricsChanged()
         } catch (_: Exception) {}
@@ -104,16 +156,23 @@ object CountingEngine {
 
     fun resetTodayData() {
         bufferedMetrics.clear()
+        bufferedHourlyMetrics.clear()
+        bufferedMilestones.clear()
+        lastScrollTimestampMap.clear()
         unflushedEventCount = 0
         notifyMetricsChanged()
+
         val targetDao = dao
+        val targetHourlyDao = hourlyDao
+        val targetMilestoneDao = milestoneDao
         val dateStr = currentDateString
-        if (targetDao != null) {
-            scope.launch {
-                try {
-                    targetDao.deleteTodayData(dateStr)
-                } catch (_: Exception) {
-                }
+
+        scope.launch {
+            try {
+                targetDao?.deleteTodayData(dateStr)
+                targetHourlyDao?.deleteHourlyScrollsForDate(dateStr)
+                targetMilestoneDao?.deleteMilestonesForDate(dateStr)
+            } catch (_: Exception) {
             }
         }
     }
@@ -124,6 +183,14 @@ object CountingEngine {
 
     fun setDao(dao: DailyScrollDao?) {
         this.dao = dao
+    }
+
+    fun setHourlyDao(hourlyDao: HourlyScrollDao?) {
+        this.hourlyDao = hourlyDao
+    }
+
+    fun setMilestoneDao(milestoneDao: MilestoneReachedDao?) {
+        this.milestoneDao = milestoneDao
     }
 
     fun setCoroutineScope(coroutineScope: CoroutineScope) {
@@ -230,15 +297,72 @@ object CountingEngine {
         metrics.eventCount += 1
         metrics.lastUpdatedMs = timestampMs
 
-        if (packageName == SupportedAppRegistry.INSTAGRAM_PACKAGE) {
+        var addedSwipes = 0
+        val isReels = (packageName == SupportedAppRegistry.INSTAGRAM_PACKAGE) &&
+                (className?.contains("Reels", ignoreCase = true) == true ||
+                        (timestampMs - lastReelsWindowOpenTimestamp in 0..1000) ||
+                        learnedPageHeight != null)
+
+        if (isReels) {
             metrics.reelsPixels += absDy
-            metrics.reelsSwiped = (metrics.reelsPixels / pageHeight).toInt()
+            val oldReelsSwiped = metrics.reelsSwiped
+            val newReelsSwiped = (metrics.reelsPixels / pageHeight).toInt()
+            metrics.reelsSwiped = newReelsSwiped
+            if (newReelsSwiped > oldReelsSwiped) {
+                addedSwipes = newReelsSwiped - oldReelsSwiped
+                metrics.swipesCount += addedSwipes
+            }
+        } else {
+            val lastScrollTime = lastScrollTimestampMap[packageName] ?: 0L
+            val gap = timestampMs - lastScrollTime
+            if (gap >= 400L || lastScrollTime == 0L) {
+                addedSwipes = 1
+                metrics.swipesCount += 1
+            }
+            lastScrollTimestampMap[packageName] = timestampMs
+        }
+
+        // 9. Hourly Local Bucketing (0..23)
+        val cal = Calendar.getInstance(timeZone).apply { timeInMillis = timestampMs }
+        val hour = cal.get(Calendar.HOUR_OF_DAY)
+        val hourlyKey = "${currentDateString}_${hour}_${packageName}"
+        val existingHourly = bufferedHourlyMetrics[hourlyKey]
+        if (existingHourly == null) {
+            bufferedHourlyMetrics[hourlyKey] = HourlyScrollEntity(
+                id = hourlyKey,
+                dateString = currentDateString,
+                hour = hour,
+                packageName = packageName,
+                distanceMeters = meters,
+                swipesCount = addedSwipes
+            )
+        } else {
+            bufferedHourlyMetrics[hourlyKey] = existingHourly.copy(
+                distanceMeters = existingHourly.distanceMeters + meters,
+                swipesCount = existingHourly.swipesCount + addedSwipes
+            )
+        }
+
+        // 10. Milestone Threshold Detection
+        val totalTodayMeters = bufferedMetrics.values.sumOf { it.scrollDistanceMeters }
+        ALL_MILESTONES.forEach { milestone ->
+            if (totalTodayMeters >= milestone.thresholdMeters) {
+                val milestoneKey = "${currentDateString}_${milestone.id}"
+                if (!bufferedMilestones.containsKey(milestoneKey)) {
+                    bufferedMilestones[milestoneKey] = MilestoneReachedEntity(
+                        id = milestoneKey,
+                        dateString = currentDateString,
+                        milestoneId = milestone.id,
+                        reachedTimestampMs = timestampMs
+                    )
+                }
+            }
         }
 
         unflushedEventCount++
         notifyMetricsChanged()
 
-        // 9. Check memory buffering flush criteria (20 events or 5 seconds)
+        // 11. Check memory buffering flush criteria (20 events or 5 seconds)
         val timeSinceLastFlush = timestampMs - lastFlushTimestamp
         if (unflushedEventCount >= 20 || timeSinceLastFlush >= 5000) {
             flush(timestampMs)
@@ -251,7 +375,7 @@ object CountingEngine {
         val targetDao = dao ?: return
         if (bufferedMetrics.isEmpty()) return
 
-        val entitiesToFlush = bufferedMetrics.values.map { (pkgName, appName, scrollDistanceMeters, scrollPixels, _, reelsSwiped, eventCount, lastUpdatedMs) ->
+        val entitiesToFlush = bufferedMetrics.values.map { (pkgName, appName, scrollDistanceMeters, scrollPixels, _, reelsSwiped, eventCount, lastUpdatedMs, swipesCount) ->
             DailyAppScrollEntity(
                 id = "${currentDateString}_${pkgName}",
                 dateString = currentDateString,
@@ -262,8 +386,11 @@ object CountingEngine {
                 reelsSwiped = reelsSwiped,
                 eventCount = eventCount,
                 lastUpdatedMs = lastUpdatedMs,
+                swipesCount = swipesCount
             )
         }
+        val hourlyToFlush = bufferedHourlyMetrics.values.toList()
+        val milestonesToFlush = bufferedMilestones.values.toList()
 
         lastFlushTimestamp = timestampMs
         unflushedEventCount = 0
@@ -271,6 +398,8 @@ object CountingEngine {
         scope.launch {
             try {
                 targetDao.upsertAppScrolls(entitiesToFlush)
+                hourlyDao?.upsertHourlyScrolls(hourlyToFlush)
+                milestoneDao?.upsertMilestoneReachedList(milestonesToFlush)
             } catch (_: Exception) {
             }
         }
@@ -280,7 +409,7 @@ object CountingEngine {
         val targetDao = dao ?: return
         if (bufferedMetrics.isEmpty()) return
 
-        val entitiesToFlush = bufferedMetrics.values.map { (pkgName, appName, scrollDistanceMeters, scrollPixels, _, reelsSwiped, eventCount, lastUpdatedMs) ->
+        val entitiesToFlush = bufferedMetrics.values.map { (pkgName, appName, scrollDistanceMeters, scrollPixels, _, reelsSwiped, eventCount, lastUpdatedMs, swipesCount) ->
             DailyAppScrollEntity(
                 id = "${currentDateString}_${pkgName}",
                 dateString = currentDateString,
@@ -291,14 +420,19 @@ object CountingEngine {
                 reelsSwiped = reelsSwiped,
                 eventCount = eventCount,
                 lastUpdatedMs = lastUpdatedMs,
+                swipesCount = swipesCount
             )
         }
+        val hourlyToFlush = bufferedHourlyMetrics.values.toList()
+        val milestonesToFlush = bufferedMilestones.values.toList()
 
         lastFlushTimestamp = timestampMs
         unflushedEventCount = 0
 
         try {
             targetDao.upsertAppScrolls(entitiesToFlush)
+            hourlyDao?.upsertHourlyScrolls(hourlyToFlush)
+            milestoneDao?.upsertMilestoneReachedList(milestonesToFlush)
         } catch (_: Exception) {
         }
     }
@@ -309,6 +443,9 @@ object CountingEngine {
             flush(timestampMs)
             currentDateString = eventDateString
             bufferedMetrics.clear()
+            bufferedHourlyMetrics.clear()
+            bufferedMilestones.clear()
+            lastScrollTimestampMap.clear()
         }
     }
 
@@ -357,12 +494,19 @@ object CountingEngine {
 
     fun getBufferedMetrics(): Map<String, AppScrollMetrics> = bufferedMetrics.toMap()
 
+    fun getBufferedHourlyMetrics(): Map<String, HourlyScrollEntity> = bufferedHourlyMetrics.toMap()
+
+    fun getBufferedMilestones(): Map<String, MilestoneReachedEntity> = bufferedMilestones.toMap()
+
     fun getCurrentDateString(): String = currentDateString
 
     fun getUnflushedEventCount(): Int = unflushedEventCount
 
     fun resetForTesting() {
         bufferedMetrics.clear()
+        bufferedHourlyMetrics.clear()
+        bufferedMilestones.clear()
+        lastScrollTimestampMap.clear()
         unflushedEventCount = 0
         isVerificationMode = false
         lastFlushTimestamp = System.currentTimeMillis()
@@ -371,6 +515,8 @@ object CountingEngine {
         currentDateString = formatDate(System.currentTimeMillis())
         defaultLauncherPackage = null
         dao = null
+        hourlyDao = null
+        milestoneDao = null
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         notifyMetricsChanged()
     }

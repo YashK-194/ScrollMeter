@@ -71,7 +71,8 @@ import kotlinx.coroutines.launch
 fun MainContainerScreen(
     dao: DailyScrollDao? = null,
     onOpenSignalLab: () -> Unit = {},
-    onOpenVerificationList: () -> Unit = {}
+    onOpenVerificationList: () -> Unit = {},
+    onOpenDebugMetricsCheck: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -325,7 +326,8 @@ fun MainContainerScreen(
                             todayTotalScrollPx = todayTotalScrollPx,
                             onResetClick = {
                                 ScrollTrackingRepository.resetStats()
-                            }
+                            },
+                            onOpenDebugMetricsCheck = onOpenDebugMetricsCheck
                         )
 
                         RestrictedSettingCard()

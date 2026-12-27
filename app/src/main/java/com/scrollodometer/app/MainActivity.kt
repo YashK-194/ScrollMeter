@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
+import com.scrollodometer.app.ui.DebugMetricsCheckScreen
 import com.scrollodometer.app.ui.KnownLengthListScreen
 import com.scrollodometer.app.ui.KnownLengthVerificationActivity
 import com.scrollodometer.app.ui.MainContainerScreen
@@ -35,14 +36,20 @@ fun MainScreen() {
     val context = LocalContext.current
     var showSignalLab by remember { mutableStateOf(false) }
     var showKnownLengthVerification by remember { mutableStateOf(false) }
+    var showDebugMetricsCheck by remember { mutableStateOf(false) }
 
-    if (showKnownLengthVerification) {
+    if (showDebugMetricsCheck) {
+        DebugMetricsCheckScreen(
+            onBack = { showDebugMetricsCheck = false }
+        )
+    } else if (showKnownLengthVerification) {
         KnownLengthListScreen(
             onBack = { showKnownLengthVerification = false }
         )
     } else if (showSignalLab) {
         SignalLabScreen(
-            onBack = { showSignalLab = false }
+            onBack = { showSignalLab = false },
+            onOpenDebugMetricsCheck = { showDebugMetricsCheck = true }
         )
     } else {
         MainContainerScreen(
@@ -54,7 +61,8 @@ fun MainScreen() {
                 } catch (_: Exception) {
                     showKnownLengthVerification = true
                 }
-            }
+            },
+            onOpenDebugMetricsCheck = { showDebugMetricsCheck = true }
         )
     }
 }

@@ -34,7 +34,7 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Android Core APIs**: `AccessibilityService` (listening for `TYPE_VIEW_SCROLLED` events)
 
 ## Implementation Steps
-**Total Duration:** 16h 44m 24s
+**Total Duration:** 17h 45m 11s
 
 ### Task_9_ProgressDocAndLabDecisions: Document 5 Signal Lab decisions in PROGRESS.md and update PROJECT_BRIEF.md with Milestone 3 extension details.
 - **Status:** COMPLETED
@@ -156,12 +156,33 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Duration:** 6h 11m 49s
 
 ### Task_22_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, confirm alignment with user requirements, update PROGRESS.md & PROJECT_BRIEF.md, and git commit.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
+- **Updates:** Verified build and unit tests pass cleanly, updated PROGRESS.md & PROJECT_BRIEF.md, verified Material 3 navigation (Home, History, Settings), Home Screen with 12 landmark comparisons and Scroll vs Swipes split, custom Canvas 7-day bar chart & 30-day trend chart, Settings Screen (units, ignored apps, pause tracking, DB wipe dialog), Share Card helper via FileProvider share sheet, and dark mode support. Git commit pushed to origin/master. Critic agent completed full verification.
 - **Acceptance Criteria:**
   - make sure all existing tests pass
   - build pass
   - app does not crash
   - PROGRESS.md and PROJECT_BRIEF.md updated with Milestone 5 progress
   - git commit 'Milestone 5: Real UI, landmark comparisons, history charts, settings, and share card' pushed
-- **StartTime:** 2026-12-26 11:36:00 IST
+- **Duration:** 6h 15m 26s
+
+### Task_23_DocsDbMigrationSwipeTelemetry: Update documentation & audit report, implement Room DB Migration 1->2 (swipesCount, hourly_scroll, milestone_reached), CountingEngine swipe burst detection (<400ms gap / snap 1 page), 24-hour local bucketing, milestone reach timestamp detection, and unit tests.
+- **Status:** COMPLETED
+- **Updates:** Created docs/PHASE2_BRIEF.md, docs/DESIGN_SPEC.md, updated PROGRESS.md with Phase 2 status & Data Audit report, implemented Room DB Migration 1->2 (swipesCount, hourly_scroll, milestone_reached), CountingEngine swipe burst detection (<400ms gap / snap 1 page), 24-hour local bucketing, and milestone reach timestamp detection. Unit tests passed.
+- **Acceptance Criteria:**
+  - Documentation updated: docs/PHASE2_BRIEF.md, docs/DESIGN_SPEC.md, PROGRESS.md, and Data Model Audit report created
+  - Room DB Migration 1->2 implemented adding swipesCount to daily_app_scroll, hourly_scroll table, and milestone_reached table preserving existing user data
+  - CountingEngine updated with swipe burst grouping (<400ms gap), snap feed swipe detection, 24 hourly buckets, and milestone reach timestamp detection
+  - Unit tests for DB migration 1->2, swipe telemetry, hourly buckets, and milestone reach times pass
+- **Duration:** N/A
+
+### Task_24_DebugMetricsCheckAndVerify: Implement Debug-Only Metrics Check screen (today totals, per-app swipes & distance, 24 hourly buckets, milestone reach times, yesterday comparisons), run unit tests & build verification, instruct critic_agent to verify application stability (no crashes) and UI alignment, update docs, and git commit.
+- **Status:** IN_PROGRESS
+- **Acceptance Criteria:**
+  - Debug-Only Metrics Check screen created displaying today totals, per-app swipes/distance, 24 hourly buckets, milestone reach times, and yesterday comparisons
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+  - git commit 'Phase 2 Milestone 1: Audit, data layer migration, swipe telemetry, and metrics check' completed
+- **StartTime:** 2026-12-27 00:40:45 IST
 

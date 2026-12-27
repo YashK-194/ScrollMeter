@@ -1,8 +1,25 @@
 # PROGRESS LOG: Scroll Meter
 
 ## Current Status
-- Current Milestone: Milestone 5 - Real UI, History, Settings & Share Card
-- Status: Complete
+- Current Milestone: Phase 2 / P2-M1 - DB Migration 1->2 & Core Telemetry Engine (`Task_24_DebugMetricsCheckAndVerify`)
+- Status: Completed P2-M1 (Task 23 & Task 24)
+
+## Phase 2 Roadmap & Milestone Order
+- **P2-M1**: DB Migration 1->2 & Core Telemetry Engine (Task 23 & Task 24 - Completed)
+- **P2-M2**: Yesterday Comparison Engine & Metrics Repository
+- **P2-M3**: Hourly Distribution Charting & Visual Telemetry UI
+- **P2-M4**: Landmark Milestone Timestamps & Achievement UI
+- **P2-M5**: Phase 2 Verification & UX Polish
+- **M6**: Reliability + Ruler Calibration
+- **M7**: Play Store Release Bundle & Policy Declarations
+
+## Data Audit Report
+- **What is stored today**: `DailyAppScrollEntity` storing `dateString`, `packageName`, `appName`, `scrollDistanceMeters`, `scrollPixels`, `reelsSwiped`, `eventCount`, `lastUpdatedMs`.
+- **What is missing**:
+  1. Per-app and daily total swipe counts (`swipesCount`).
+  2. Local hourly buckets (0..23) for 24-hour distribution tracking.
+  3. Milestone reach timestamps (`MilestoneReachedEntity`).
+  4. Yesterday comparison metrics (delta distance, delta swipes, percentage change).
 
 ## Key Architecture & Setup Decisions
 - Package Name: `com.scrollodometer.app`
@@ -13,11 +30,11 @@
 - Supported App Registry: `com.scrollodometer.app.registry.SupportedAppRegistry` pattern for package & view class rule resolution and measurability status ("measurable" vs "not measurable yet").
 - Dynamic Page Height Learner: `com.scrollodometer.app.registry.DynamicPageHeightLearner` learns Reels/device page height dynamically per device from burst totals and falls back to screen height if unlearned. Never hard-coded.
 - Instagram Counting Rule: Method A (sum of reported dY) applied to EVERY Instagram surface: Reels (`ViewPager`), Home Feed (`RecyclerView`), Explore (`RecyclerView`).
-- Room Database Layer: `com.scrollodometer.app.data.db` (`DailyAppScrollEntity`, `DailyScrollDao`, `AppDatabase` with DB name `scroll_odometer_db`).
-- Counting Engine Core: `com.scrollodometer.app.engine.CountingEngine` handles pixel-to-meter conversion, filter pipelines, Reels entry filtering, dynamic page height swiped calculation, batched memory flushing, and automatic midnight rollover.
+- Room Database Layer (Schema v2): `com.scrollodometer.app.data.db` (`DailyAppScrollEntity`, `HourlyScrollEntity`, `MilestoneReachedEntity`, `DailyScrollDao`, `HourlyScrollDao`, `MilestoneReachedDao`, `AppDatabase` version 2 with `MIGRATION_1_2`).
+- Counting Engine Telemetry: `com.scrollodometer.app.engine.CountingEngine` handles pixel-to-meter conversion, filter pipelines, Reels entry filtering, continuous gesture swipe burst grouping (<400ms inter-event gap), snap feed page swipe counting, 24-hour local bucketing (0..23), 12 landmark milestone threshold detection, batched memory flushing, and automatic midnight rollover.
 - Known-Length Verification List: `KnownLengthListScreen` and `KnownLengthVerificationActivity` featuring a 50-item (200dp each = 10,000dp height) RecyclerView with live error tracking to verify scroll distance accuracy within <= 2% threshold.
 - Supported Apps Dashboard & Home Screen: `TodayDistanceCard` (with 12 landmark comparisons and Scroll vs Swipes split), `SupportedAppsBreakdownCard` (per-app distance & measurability badges), `ControlActionsCard` (reset today & verify length list), and debug cards.
-- Landmark Engine: 12 real-world landmarks (`Taj Mahal`, `Statue of Liberty`, `Big Ben`, `Space Needle`, `Eiffel Tower`, `Empire State Building`, `Burj Khalifa`, `Golden Gate Bridge`, `Mount Fuji`, `Mount Everest`, `Deep Sea Trench`, `Marathon`) scaling dynamically with total meters scrolled.
+- Landmark Engine: 12 real-world landmarks (`City bus`, `Blue whale`, `Taj Mahal`, `Statue of Liberty`, `Great Pyramid`, `Eiffel Tower`, `Empire State Building`, `Burj Khalifa`, `Golden Gate Bridge`, `Mount Everest`, `Marathon`, `ISS orbit altitude`) scaling dynamically with total meters scrolled.
 - History & Settings Navigation: `MainContainerScreen` with Material 3 `NavigationBar` (Home, History, Settings tabs).
 - 7-Day & 30-Day Custom Canvas Charts: `HistoryScreen` featuring custom `Canvas` 7-day bar chart with animated daily height bars and 30-day trend chart with smooth path curve and primary gradient fill.
 - Settings & Preferences: `SettingsScreen` and `SettingsRepository` for Metric/Imperial unit selection, per-app tracking toggle for Instagram and Web Browsers, tracking pause switch, data deletion with M3 confirmation dialog, and accessibility service health status.
@@ -31,6 +48,8 @@
 - Task 19 Documentation, Git Commit & Push, Build & Unit Test Verification: Complete (`testDebugUnitTest` & `assembleDebug` passed)
 - Task 21 History Screen, Settings Screen & Share Card Implementation: Complete (43 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
 - Task 22 Milestone 5 Completion & Final Verification: Complete (43 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
+- Task 23 P2-M1 Docs, DB Migration 1->2, Telemetry Engine & Unit Tests: Complete (52 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
+- Task 24 Debug Metrics Check Screen & P2-M1 Verification: Complete (52 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
 
 ## Completed Tasks
 - [x] Task 1: Phone connection and Android Studio project setup
@@ -54,6 +73,8 @@
 - [x] Task 19: Final Milestone 4 documentation update, Git commit & push, build & test verification
 - [x] Task 21: History Screen, Settings Screen & Share Card Helper (`Task_21_HistoryScreenSettingsAndShareCard`)
 - [x] Task 22: Milestone 5 Real UI, landmark comparisons, history charts, settings, share card, git commit & push (`Task_22_RunAndVerify`)
+- [x] Task 23: Phase 2 Docs, DB Migration 1->2, Swipe & Hourly Telemetry (`Task_23_DocsDbMigrationSwipeTelemetry`)
+- [x] Task 24: Debug Metrics Check Screen & P2-M1 Verification (`Task_24_DebugMetricsCheckAndVerify`)
 
 ## Known Issues / Blockers
 - None

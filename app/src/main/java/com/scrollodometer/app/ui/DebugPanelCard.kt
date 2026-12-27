@@ -28,6 +28,7 @@ fun DebugPanelCard(
     lastScrollDeltaPx: Int,
     todayTotalScrollPx: Long,
     onResetClick: () -> Unit,
+    onOpenDebugMetricsCheck: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -90,6 +91,15 @@ fun DebugPanelCard(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedButton(
+                onClick = onOpenDebugMetricsCheck,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Open Debug Metrics Check")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             OutlinedButton(
                 onClick = onResetClick,

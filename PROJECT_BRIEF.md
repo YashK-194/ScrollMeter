@@ -55,6 +55,7 @@
 - **Midnight Rollover**: Automatic rollover to new `yyyy-MM-dd` date string at midnight, flushing old date metrics and resetting memory buffers for the new date.
 - **Filter Pipeline**: Excludes own app (`com.scrollodometer.app`), System UI (`com.android.systemui`), default launcher package (`ACTION_MAIN` + `CATEGORY_HOME`), Recents switcher window, horizontal-dominant movement (`abs(dX) > abs(dY)`), and zero-movement events (`dY == 0`).
 - **Known-Length List Accuracy Verification**: Validated with a 10,000dp height RecyclerView test suite ensuring error percentage <= 2.0%.
+- **Phase 2 Milestone 1 Telemetry**: DB Migration 1->2 (`MIGRATION_1_2`), `swipesCount` tracking, 24 hourly buckets (`HourlyScrollEntity`), landmark milestone reach timestamps (`MilestoneReachedEntity`), and `DebugMetricsCheckScreen`.
 
 ## Milestones Summary
 - M1: Project setup + phone connection & initial UI ('Today: 0 m') [Completed]
@@ -62,5 +63,6 @@
 - M3: Signal Lab, SupportedAppRegistry, Instagram Method A on all surfaces, Dynamic Page Height Learner, R1/R2/R3 Retest Framework, browser HTTPS query declaration, UI measurability status [Completed]
 - M4: Counting engine, Room DB, filters, unit tests, known-length test list verification screen & supported apps dashboard [Completed]
 - M5: Real UI (Home, per-app breakdown, landmark comparisons, scroll vs swipes split, 7/30-day history charts, settings, share card) [Completed]
+- P2-M1: DB Migration 1->2, Swipe & Hourly Telemetry, Debug Metrics Check Screen & Verification [Completed]
 - M6: Reliability + ruler calibration, multi-device emulator testing
 - M7: Play Store preparation, release bundle, policy declarations

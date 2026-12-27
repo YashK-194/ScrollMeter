@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
@@ -103,7 +104,8 @@ val EVENT_CENSUS_PRESETS = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignalLabScreen(
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    onOpenDebugMetricsCheck: () -> Unit = {}
 ) {
     var selectedTabIndex by remember { mutableIntStateOf(0) }
 
@@ -124,6 +126,14 @@ fun SignalLabScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back"
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onOpenDebugMetricsCheck) {
+                            Icon(
+                                imageVector = Icons.Default.Analytics,
+                                contentDescription = "Debug Metrics Check"
                             )
                         }
                     },
@@ -155,7 +165,7 @@ fun SignalLabScreen(
             color = MaterialTheme.colorScheme.background
         ) {
             if (selectedTabIndex == 0) {
-                SignalLabTabContent()
+                SignalLabTabContent(onOpenDebugMetricsCheck = onOpenDebugMetricsCheck)
             } else {
                 EventCensusTabContent()
             }
@@ -164,7 +174,9 @@ fun SignalLabScreen(
 }
 
 @Composable
-private fun SignalLabTabContent() {
+private fun SignalLabTabContent(
+    onOpenDebugMetricsCheck: () -> Unit = {}
+) {
     val context = LocalContext.current
     val isRecording by SignalLabRepository.isRecording.collectAsState()
     val activeTestName by SignalLabRepository.activeTestName.collectAsState()
@@ -262,6 +274,18 @@ private fun SignalLabTabContent() {
                             )
                             Text("Clear Tests")
                         }
+                    }
+
+                    OutlinedButton(
+                        onClick = onOpenDebugMetricsCheck,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Analytics,
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                        Text("Open Debug Metrics Check")
                     }
                 }
             }

@@ -13,5 +13,6 @@ data class DailyAppScrollEntity(
     val scrollPixels: Long,
     val reelsSwiped: Int,
     val eventCount: Long,
-    val lastUpdatedMs: Long
+    val lastUpdatedMs: Long,
+    val swipesCount: Int = 0
 )

@@ -34,7 +34,7 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Android Core APIs**: `AccessibilityService` (listening for `TYPE_VIEW_SCROLLED` events)
 
 ## Implementation Steps
-**Total Duration:** 23h 3m 16s
+**Total Duration:** 41h 9m 11s
 
 ### Task_9_ProgressDocAndLabDecisions: Document 5 Signal Lab decisions in PROGRESS.md and update PROJECT_BRIEF.md with Milestone 3 extension details.
 - **Status:** COMPLETED
@@ -99,7 +99,7 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 
 ### Task_16_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, and confirm alignment with user requirements.
 - **Status:** COMPLETED
-- **Updates:** Verified build and unit tests pass cleanly, updated SupportedAppRegistry, Instagram Method A across all surfaces, dynamic page height learner with display metrics fallback, phantom burst flagging (<1000ms), R1/R2/R3 retest presets, 120-line intelligent report generator without silent truncation, and Debug Dashboard UI. Git commit 502ae8b pushed to GitHub origin/master. Critic agent completed full verification.
+- **Updates:** Verified build and unit tests pass cleanly, updated SupportedAppRegistry, Instagram Method A across all surfaces, dynamic page height learner with display metrics fallback, phantom burst flagging (<1000ms), R1/R2/R3 retest presets, 120-line intelligent report formatting without silent truncation, and Debug Dashboard UI. Git commit 502ae8b pushed to GitHub origin/master. Critic agent completed full verification.
 - **Acceptance Criteria:**
   - make sure all existing tests pass
   - build pass
@@ -139,7 +139,7 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 
 ### Task_20_LandmarkEngineAndHomeScreen: Implement LandmarkRepository with 12 landmarks and comparison logic, preferences for ignored apps & unit system, and HomeScreen with distance formatting, landmark card, scroll vs swipes split, and per-app breakdown with ignore switches.
 - **Status:** COMPLETED
-- **Updates:** Implemented LandmarkRepository with 12 landmarks and comparison logic, UserPreferencesRepository (Metric/Imperial, ignored packages, pause tracking), HomeScreen UI with big distance banner, landmark comparison card, scroll vs swipes split card, per-app breakdown with ignore switches, and updated CountingEngine to respect pause & ignore settings. Unit tests passed.
+- **Updates:** Implemented LandmarkRepository with 12 landmarks and comparison logic, UserPreferencesRepository (Metric/Imperial, ignored packages, pause tracking), HomeScreen UI with big distance banner, landmark comparison card, continuous scroll vs swipes split card, per-app breakdown with ignore switches, and updated CountingEngine to respect pause & ignore settings. Unit tests passed.
 - **Acceptance Criteria:**
   - LandmarkRepository with 12 landmarks and formatted approx comparison statement implemented
   - Preferences for Metric vs Imperial unit system, ignored apps list, and pause tracking state created
@@ -194,10 +194,10 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
   - Cream & Brown default theme and Black & White theme implemented with exact color palettes, flat 1dp borders, 20dp padding, rounded shape tokens, and smooth Compose cross-fade
   - SettingsScreen updated with Cream & Brown and Black & White theme preview tiles with selection checkmark
   - Theme repository unit tests pass
-- **Duration:** N/A
 
 ### Task_26_RedesignedHomeScreenAndRunVerify: Build redesigned Home Screen (Header, Hero card, 2x2 stat tiles, 24-hour chart card, By App card with real launcher icons, continuous Road milestone feed with phone marker, animations), update bottom nav bar, run unit tests, verify stability, and git commit.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
+- **Updates:** Verified build and unit tests pass cleanly, updated PROGRESS.md & PROJECT_BRIEF.md, verified RedesignedHomeScreen (Header, 72sp Hero card, 2x2 stat tiles, 24-hour chart card with peak highlighting, By App card with real launcher icons, continuous Road milestone feed with phone marker), bottom navigation bar with animated selection pill, Compose animations, and MilestoneRoadCalculatorTest unit tests. Git commit 1686e04 pushed to origin/master. Critic agent completed full verification.
 - **Acceptance Criteria:**
   - Redesigned Home Screen implemented with Header, 72sp Hero card with vs-yesterday comparison chip & next landmark progress bar
   - 2x2 stat tiles (total swipes, avg swipe, busiest hour, top app) and 24-hour chart card with peak hour highlighting implemented
@@ -209,5 +209,28 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
   - build pass
   - app does not crash
   - git commit 'Phase 2 Milestone 2: Design system, themes, and redesigned Home screen' completed
-- **StartTime:** 2026-12-27 11:55:48 IST
+- **Duration:** 6h 47m 46s
+
+### Task_27_RestyleHistorySettingsHelpShareAndDebugIsolation: Restyle History screen (summary tiles, 7-day rounded bars with day detail tap, 30-day trend accent line), Settings screen (Theme tiles, Floating notch card with controls disabled until M4, Units, Pause tracking, Supported apps, Privacy, Delete data), restyle help/disclosure screens, theme-matched Share Card image, debug tools isolation to debug-only menu, and fade-through navigation transitions.
+- **Status:** COMPLETED
+- **Updates:** Restyled HistoryScreen (summary tiles, 7-day rounded bar chart with tap detail, 30-day cubic trend chart), SettingsScreen (theme tiles, floating notch card disabled controls, units, pause tracking, supported apps, privacy, delete data dialog), restyled Help & Disclosure dialogs, theme-matched 1080x1350 ShareCardHelper PNG generator, isolated debug tools menu under BuildConfig.DEBUG, and added tab fade-through navigation transitions. Unit tests passed.
+- **Acceptance Criteria:**
+  - History screen restyled with summary tiles (30-day total, daily avg, total swipes), 7-day rounded vertical bars with day detail tap, and 30-day trend line chart with soft gradient area fill
+  - Settings screen restyled with Theme tiles, Floating notch card with controls disabled until M4, Units segmented control, Pause tracking switch, Supported apps list, Privacy review, and Delete data dialog
+  - Restyled prominent Disclosure consent, restricted setting fix, and manufacturer keep-alive guidance screens
+  - Debug tools (Signal Lab, Event Census, Known-Length Verification, Debug Panel, Metrics Check) isolated to debug-only menu under BuildConfig.DEBUG
+  - Share Card helper updated to render 1080x1350 PNG image styled with active app theme
+  - Fade-through screen transitions added between bottom navigation tabs
+  - History & Settings repository unit tests pass
+- **Duration:** 5h 59m 2s
+
+### Task_28_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, confirm alignment with user requirements, update documentation, and git commit Phase 2 Milestone 3.
+- **Status:** IN_PROGRESS
+- **Acceptance Criteria:**
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+  - PROGRESS.md and docs/PHASE2_BRIEF.md updated with Phase 2 Milestone 3 progress
+  - git commit 'Phase 2 Milestone 3: Everything else restyled, history charts, settings, and debug isolation' completed
+- **StartTime:** 2026-12-28 11:53:44 IST
 

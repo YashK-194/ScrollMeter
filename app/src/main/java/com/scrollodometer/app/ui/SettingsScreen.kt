@@ -3,6 +3,7 @@ package com.scrollodometer.app.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,15 +17,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Policy
+import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -33,20 +39,23 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.scrollodometer.app.data.SettingsRepository.UnitSystem
 import com.scrollodometer.app.registry.SupportedAppRegistry
 import com.scrollodometer.app.ui.theme.AppColors
-import com.scrollodometer.app.ui.theme.AppShapes
+import com.scrollodometer.app.ui.theme.AppTheme
 import com.scrollodometer.app.ui.theme.AppThemeMode
 import com.scrollodometer.app.ui.theme.BlackWhiteColors
 import com.scrollodometer.app.ui.theme.CreamBrownColors
@@ -76,10 +85,14 @@ fun SettingsScreen(
     onReviewDisclosure: () -> Unit,
     modifier: Modifier = Modifier,
     appThemeMode: AppThemeMode = AppThemeMode.CREAM_BROWN,
-    onAppThemeChange: (AppThemeMode) -> Unit = {}
+    onAppThemeChange: (AppThemeMode) -> Unit = {},
+    onOpenDebugMenu: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
+
+    var showRestrictedSettingHelp by remember { mutableStateOf(false) }
+    var showKeepAliveHelp by remember { mutableStateOf(false) }
 
     val supportedApps = remember(context) { SupportedAppRegistry.getSupportedApps(context) }
 
@@ -88,12 +101,18 @@ fun SettingsScreen(
             onDismissRequest = { showDeleteDialog = false },
             title = {
                 Text(
-                    text = "Delete All My Data?",
+                    text = "Delete All Data?",
+                    style = AppTheme.typography.sectionTitle,
+                    color = AppTheme.colors.ink,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
-                Text("This will permanently delete all your daily scroll records, Reels statistics, and reset app preferences. This action cannot be undone.")
+                Text(
+                    text = "This will permanently delete all your daily scroll records, Reels statistics, and reset app preferences. This action cannot be undone.",
+                    style = AppTheme.typography.body,
+                    color = AppTheme.colors.muted
+                )
             },
             confirmButton = {
                 Button(
@@ -102,16 +121,87 @@ fun SettingsScreen(
                         onDeleteAllData()
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+                        containerColor = Color(0xFFD32F2F),
+                        contentColor = Color.White
                     )
                 ) {
-                    Text("Delete All")
+                    Text("Delete All", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancel", color = AppTheme.colors.ink)
+                }
+            }
+        )
+    }
+
+    if (showRestrictedSettingHelp) {
+        AlertDialog(
+            onDismissRequest = { showRestrictedSettingHelp = false },
+            title = {
+                Text(
+                    text = "Restricted Setting Guidance",
+                    style = AppTheme.typography.sectionTitle,
+                    color = AppTheme.colors.ink,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "If Android displays 'Restricted setting' when enabling the service:\n\n1. Open system Settings > Apps > Scroll Meter.\n2. Tap the 3 dots menu in the top right corner.\n3. Select 'Allow restricted settings'.\n4. Re-open Accessibility settings and enable Scroll Meter.",
+                    style = AppTheme.typography.body,
+                    color = AppTheme.colors.ink
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showRestrictedSettingHelp = false },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppTheme.colors.accent,
+                        contentColor = AppTheme.colors.onAccent
+                    )
+                ) {
+                    Text("Got It")
+                }
+            }
+        )
+    }
+
+    if (showKeepAliveHelp) {
+        AlertDialog(
+            onDismissRequest = { showKeepAliveHelp = false },
+            title = {
+                Text(
+                    text = "Background Keep-Alive Guidance",
+                    style = AppTheme.typography.sectionTitle,
+                    color = AppTheme.colors.ink,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "To ensure continuous background tracking without Android OS killing the accessibility service:",
+                        style = AppTheme.typography.body,
+                        color = AppTheme.colors.ink
+                    )
+                    Text(
+                        text = "• Disable Battery Optimization for Scroll Meter in System App Info.\n• Lock Scroll Meter in your Recent Apps switcher.\n• Enable Auto-Start permission if on Xiaomi/Samsung/Oppo/Vivo.",
+                        style = AppTheme.typography.meta,
+                        color = AppTheme.colors.muted
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showKeepAliveHelp = false },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppTheme.colors.accent,
+                        contentColor = AppTheme.colors.onAccent
+                    )
+                ) {
+                    Text("Understood")
                 }
             }
         )
@@ -120,26 +210,32 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(AppTheme.colors.background)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Header
+        Text(
+            text = "Settings",
+            style = AppTheme.typography.screenTitle,
+            color = AppTheme.colors.ink,
+            fontWeight = FontWeight.Bold
+        )
+
         // 1. Accessibility Service Health Check Card
         Card(
             modifier = Modifier.fillMaxWidth(),
+            shape = AppTheme.shapes.cards,
             colors = CardDefaults.cardColors(
-                containerColor = if (isServiceActive) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.errorContainer
-                },
-                contentColor = if (isServiceActive) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onErrorContainer
-                }
+                containerColor = if (isServiceActive) AppTheme.colors.card else AppTheme.colors.card,
+                contentColor = AppTheme.colors.ink
             ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            border = BorderStroke(
+                AppTheme.shapes.borderWidth,
+                if (isServiceActive) AppTheme.colors.line else Color(0xFFD32F2F)
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -153,105 +249,53 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = if (isServiceActive) Icons.Filled.CheckCircle else Icons.Filled.Warning,
-                        contentDescription = null
+                        contentDescription = null,
+                        tint = if (isServiceActive) AppTheme.colors.accent else Color(0xFFD32F2F)
                     )
                     Text(
                         text = if (isServiceActive) "Accessibility Service Active" else "Accessibility Service Stopped",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = AppTheme.typography.sectionTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = AppTheme.colors.ink
                     )
                 }
 
                 Text(
                     text = if (isServiceActive) {
-                        "Scroll Meter is currently active and measuring scroll events."
+                        "Scroll Meter is currently active and measuring scroll events in real time."
                     } else {
                         "Accessibility service is stopped. Enable it in System Settings to measure scroll distance."
                     },
-                    style = MaterialTheme.typography.bodyMedium
+                    style = AppTheme.typography.body,
+                    color = AppTheme.colors.muted
                 )
 
                 if (!isServiceActive) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Button(
                         onClick = onOpenAccessibilitySettings,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AppTheme.colors.accent,
+                            contentColor = AppTheme.colors.onAccent
+                        )
                     ) {
-                        Text("Fix in Settings")
+                        Text("Enable in System Settings", fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
 
-        // 2. Unit System Selector Card
+        // 2. Theme Selection Section
         Card(
             modifier = Modifier.fillMaxWidth(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Straighten,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Unit System",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        RadioButton(
-                            selected = unitSystem == UnitSystem.METRIC,
-                            onClick = { onUnitSystemChange(UnitSystem.METRIC) }
-                        )
-                        Text(
-                            text = "Metric (m / km)",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (unitSystem == UnitSystem.METRIC) FontWeight.Bold else FontWeight.Normal
-                        )
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        RadioButton(
-                            selected = unitSystem == UnitSystem.IMPERIAL,
-                            onClick = { onUnitSystemChange(UnitSystem.IMPERIAL) }
-                        )
-                        Text(
-                            text = "Imperial (ft / mi)",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (unitSystem == UnitSystem.IMPERIAL) FontWeight.Bold else FontWeight.Normal
-                        )
-                    }
-                }
-            }
-        }
-
-        // 3. Theme Selection Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            shape = AppTheme.shapes.cards,
+            colors = CardDefaults.cardColors(
+                containerColor = AppTheme.colors.card,
+                contentColor = AppTheme.colors.ink
+            ),
+            border = BorderStroke(AppTheme.shapes.borderWidth, AppTheme.colors.line),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -266,11 +310,12 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Outlined.Palette,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = AppTheme.colors.accent
                     )
                     Text(
-                        text = "Theme Selection",
-                        style = MaterialTheme.typography.titleMedium,
+                        text = "App Theme Mode",
+                        style = AppTheme.typography.sectionTitle,
+                        color = AppTheme.colors.ink,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -298,10 +343,64 @@ fun SettingsScreen(
             }
         }
 
-        // 4. Pause Tracking Switch Card
+        // 3. Floating Notch Card (Disabled for now until P2-M4)
+        FloatingNotchSettingsCard()
+
+        // 4. Units Section (Metric / Imperial)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            shape = AppTheme.shapes.cards,
+            colors = CardDefaults.cardColors(
+                containerColor = AppTheme.colors.card,
+                contentColor = AppTheme.colors.ink
+            ),
+            border = BorderStroke(AppTheme.shapes.borderWidth, AppTheme.colors.line),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Straighten,
+                        contentDescription = null,
+                        tint = AppTheme.colors.accent
+                    )
+                    Text(
+                        text = "Measurement Units",
+                        style = AppTheme.typography.sectionTitle,
+                        color = AppTheme.colors.ink,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                SegmentedControl(
+                    items = listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL),
+                    selectedItem = unitSystem,
+                    onItemSelected = onUnitSystemChange,
+                    labelMapper = { system ->
+                        if (system == UnitSystem.METRIC) "Metric (m / km)" else "Imperial (ft / mi)"
+                    }
+                )
+            }
+        }
+
+        // 5. Pause Tracking Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppTheme.shapes.cards,
+            colors = CardDefaults.cardColors(
+                containerColor = AppTheme.colors.card,
+                contentColor = AppTheme.colors.ink
+            ),
+            border = BorderStroke(AppTheme.shapes.borderWidth, AppTheme.colors.line),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -318,33 +417,46 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Outlined.PauseCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = AppTheme.colors.accent
                     )
                     Column {
                         Text(
                             text = "Pause Tracking",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AppTheme.typography.sectionTitle,
+                            color = AppTheme.colors.ink,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "Temporarily suspend all scroll distance calculations",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = AppTheme.typography.meta,
+                            color = AppTheme.colors.muted
                         )
                     }
                 }
 
                 Switch(
                     checked = isTrackingPaused,
-                    onCheckedChange = onTrackingPausedChange
+                    onCheckedChange = onTrackingPausedChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = AppTheme.colors.onAccent,
+                        checkedTrackColor = AppTheme.colors.accent,
+                        uncheckedThumbColor = AppTheme.colors.muted,
+                        uncheckedTrackColor = AppTheme.colors.background
+                    )
                 )
             }
         }
 
-        // 5. Ignored Apps Manager Card
+        // 6. Supported Apps Manager Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            shape = AppTheme.shapes.cards,
+            colors = CardDefaults.cardColors(
+                containerColor = AppTheme.colors.card,
+                contentColor = AppTheme.colors.ink
+            ),
+            border = BorderStroke(AppTheme.shapes.borderWidth, AppTheme.colors.line),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -359,19 +471,20 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Outlined.Apps,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = AppTheme.colors.accent
                     )
                     Text(
                         text = "Supported Apps Tracking",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AppTheme.typography.sectionTitle,
+                        color = AppTheme.colors.ink,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 Text(
-                    text = "Toggle tracking on or off for individual supported apps:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "Toggle distance tracking for individual supported applications:",
+                    style = AppTheme.typography.meta,
+                    color = AppTheme.colors.muted
                 )
 
                 supportedApps.forEachIndexed { index, pkgName ->
@@ -388,13 +501,14 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = appName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium
+                                style = AppTheme.typography.body,
+                                fontWeight = FontWeight.Medium,
+                                color = AppTheme.colors.ink
                             )
                             Text(
                                 text = pkgName,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = AppTheme.typography.smallLabel,
+                                color = AppTheme.colors.muted
                             )
                         }
 
@@ -402,24 +516,36 @@ fun SettingsScreen(
                             checked = isTracked,
                             onCheckedChange = { checked ->
                                 onAppIgnoredToggle(pkgName, !checked)
-                            }
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = AppTheme.colors.onAccent,
+                                checkedTrackColor = AppTheme.colors.accent,
+                                uncheckedThumbColor = AppTheme.colors.muted,
+                                uncheckedTrackColor = AppTheme.colors.background
+                            )
                         )
                     }
 
                     if (index < supportedApps.size - 1) {
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 4.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            color = AppTheme.colors.line
                         )
                     }
                 }
             }
         }
 
-        // 6. Privacy Policy & Disclosure Card
+        // 7. Privacy & Disclosure Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            shape = AppTheme.shapes.cards,
+            colors = CardDefaults.cardColors(
+                containerColor = AppTheme.colors.card,
+                contentColor = AppTheme.colors.ink
+            ),
+            border = BorderStroke(AppTheme.shapes.borderWidth, AppTheme.colors.line),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -436,36 +562,99 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Outlined.Policy,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = AppTheme.colors.accent
                     )
                     Column {
                         Text(
                             text = "Privacy & Prominent Disclosure",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AppTheme.typography.sectionTitle,
+                            color = AppTheme.colors.ink,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Review 100% on-device privacy guarantee and data usage",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "Review 100% on-device privacy policy & accessibility disclosure",
+                            style = AppTheme.typography.meta,
+                            color = AppTheme.colors.muted
                         )
                     }
                 }
 
-                OutlinedButton(onClick = onReviewDisclosure) {
-                    Text("Review")
+                OutlinedButton(
+                    onClick = onReviewDisclosure,
+                    border = BorderStroke(1.dp, AppTheme.colors.line)
+                ) {
+                    Text("Review", color = AppTheme.colors.ink, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        // 7. Delete All Data Card
+        // 8. Help & Guidance Section
         Card(
             modifier = Modifier.fillMaxWidth(),
+            shape = AppTheme.shapes.cards,
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
-                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                containerColor = AppTheme.colors.card,
+                contentColor = AppTheme.colors.ink
             ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            border = BorderStroke(AppTheme.shapes.borderWidth, AppTheme.colors.line),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                        contentDescription = null,
+                        tint = AppTheme.colors.accent
+                    )
+                    Text(
+                        text = "Help & System Guidance",
+                        style = AppTheme.typography.sectionTitle,
+                        color = AppTheme.colors.ink,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { showRestrictedSettingHelp = true },
+                        modifier = Modifier.weight(1f),
+                        border = BorderStroke(1.dp, AppTheme.colors.line)
+                    ) {
+                        Text("Restricted Setting Fix", color = AppTheme.colors.ink, fontSize = 12.sp)
+                    }
+
+                    OutlinedButton(
+                        onClick = { showKeepAliveHelp = true },
+                        modifier = Modifier.weight(1f),
+                        border = BorderStroke(1.dp, AppTheme.colors.line)
+                    ) {
+                        Text("Keep-Alive Steps", color = AppTheme.colors.ink, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        // 9. Delete Data Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppTheme.shapes.cards,
+            colors = CardDefaults.cardColors(
+                containerColor = AppTheme.colors.card,
+                contentColor = AppTheme.colors.ink
+            ),
+            border = BorderStroke(AppTheme.shapes.borderWidth, Color(0xFFD32F2F)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -480,31 +669,320 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error
+                        tint = Color(0xFFD32F2F)
                     )
                     Text(
                         text = "Data Management",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AppTheme.typography.sectionTitle,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
+                        color = Color(0xFFD32F2F)
                     )
                 }
 
                 Text(
-                    text = "Clear all database records and preferences stored on this device.",
-                    style = MaterialTheme.typography.bodySmall
+                    text = "Clear all database records, scroll metrics, and preferences stored on this device.",
+                    style = AppTheme.typography.body,
+                    color = AppTheme.colors.muted
                 )
 
                 Button(
                     onClick = { showDeleteDialog = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+                        containerColor = Color(0xFFD32F2F),
+                        contentColor = Color.White
                     )
                 ) {
-                    Text("Delete All My Data")
+                    Text("Delete All My Data", fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+
+        // 10. Debug Tools Section (Shown ONLY in debug builds)
+        if (com.scrollodometer.app.BuildConfig.DEBUG) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppTheme.shapes.cards,
+                colors = CardDefaults.cardColors(
+                    containerColor = AppTheme.colors.card,
+                    contentColor = AppTheme.colors.ink
+                ),
+                border = BorderStroke(AppTheme.shapes.borderWidth, AppTheme.colors.line),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BugReport,
+                            contentDescription = null,
+                            tint = AppTheme.colors.accent
+                        )
+                        Text(
+                            text = "Debug Tools Section",
+                            style = AppTheme.typography.sectionTitle,
+                            color = AppTheme.colors.ink,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Text(
+                        text = "Access isolated Signal Lab Engine, Event Census, Verification List, and Raw Metrics Inspector.",
+                        style = AppTheme.typography.body,
+                        color = AppTheme.colors.muted
+                    )
+
+                    Button(
+                        onClick = { onOpenDebugMenu?.invoke() },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AppTheme.colors.accent,
+                            contentColor = AppTheme.colors.onAccent
+                        )
+                    ) {
+                        Text("Open Debug Tools Menu", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingNotchSettingsCard() {
+    var side by remember { mutableStateOf("Left") }
+    var heightFraction by remember { mutableFloatStateOf(0.3f) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AppTheme.shapes.cards,
+        colors = CardDefaults.cardColors(
+            containerColor = AppTheme.colors.card,
+            contentColor = AppTheme.colors.ink
+        ),
+        border = BorderStroke(AppTheme.shapes.borderWidth, AppTheme.colors.line),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Smartphone,
+                    contentDescription = null,
+                    tint = AppTheme.colors.muted
+                )
+                Text(
+                    text = "Floating Notch (Odometer)",
+                    style = AppTheme.typography.sectionTitle,
+                    color = AppTheme.colors.muted,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            // Show Notch switch toggle (disabled)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Show Floating Notch",
+                        style = AppTheme.typography.body,
+                        fontWeight = FontWeight.Medium,
+                        color = AppTheme.colors.muted
+                    )
+                    Text(
+                        text = "Needs 'Display over other apps'",
+                        style = AppTheme.typography.smallLabel,
+                        color = AppTheme.colors.muted.copy(alpha = 0.7f)
+                    )
+                }
+                Switch(
+                    checked = false,
+                    onCheckedChange = {},
+                    enabled = false
+                )
+            }
+
+            HorizontalDivider(color = AppTheme.colors.line.copy(alpha = 0.5f))
+
+            // Side Segmented Control (disabled)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Notch Screen Side",
+                    style = AppTheme.typography.smallLabel,
+                    color = AppTheme.colors.muted
+                )
+                SegmentedControl(
+                    items = listOf("Left", "Right"),
+                    selectedItem = side,
+                    onItemSelected = { side = it },
+                    labelMapper = { it },
+                    enabled = false
+                )
+            }
+
+            // Height Slider & Mini-Phone Preview Container
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Height on Screen",
+                    style = AppTheme.typography.smallLabel,
+                    color = AppTheme.colors.muted
+                )
+                Slider(
+                    value = heightFraction,
+                    onValueChange = { heightFraction = it },
+                    enabled = false,
+                    colors = SliderDefaults.colors(
+                        disabledThumbColor = AppTheme.colors.muted,
+                        disabledActiveTrackColor = AppTheme.colors.muted.copy(alpha = 0.5f)
+                    )
+                )
+                NotchMiniPhonePreview(side = side, heightFraction = heightFraction)
+            }
+
+            HorizontalDivider(color = AppTheme.colors.line.copy(alpha = 0.5f))
+
+            // Milestone pulse toggle (disabled)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Milestone Pulse",
+                        style = AppTheme.typography.body,
+                        fontWeight = FontWeight.Medium,
+                        color = AppTheme.colors.muted
+                    )
+                    Text(
+                        text = "Widen briefly at each milestone",
+                        style = AppTheme.typography.smallLabel,
+                        color = AppTheme.colors.muted.copy(alpha = 0.7f)
+                    )
+                }
+                Switch(
+                    checked = false,
+                    onCheckedChange = {},
+                    enabled = false
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotchMiniPhonePreview(
+    side: String,
+    heightFraction: Float
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(110.dp)
+            .clip(AppTheme.shapes.statTiles)
+            .background(AppTheme.colors.background.copy(alpha = 0.6f))
+            .border(BorderStroke(1.dp, AppTheme.colors.line), AppTheme.shapes.statTiles),
+        contentAlignment = Alignment.Center
+    ) {
+        // Mini Phone Outline
+        Box(
+            modifier = Modifier
+                .width(64.dp)
+                .height(90.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(AppTheme.colors.card)
+                .border(BorderStroke(1.5.dp, AppTheme.colors.muted), RoundedCornerShape(12.dp))
+        ) {
+            // Camera Punchhole / Notch
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 4.dp)
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(AppTheme.colors.muted)
+            )
+
+            val alignment = if (side == "Left") Alignment.TopStart else Alignment.TopEnd
+            val topOffset = 8.dp + (60.dp * heightFraction.coerceIn(0f, 1f))
+
+            // Floating Notch Pill (disabled appearance)
+            Box(
+                modifier = Modifier
+                    .padding(top = topOffset, start = if (side == "Left") 2.dp else 0.dp, end = if (side == "Right") 2.dp else 0.dp)
+                    .align(alignment)
+                    .width(16.dp)
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(AppTheme.colors.muted.copy(alpha = 0.6f))
+            )
+        }
+    }
+}
+
+@Composable
+fun <T> SegmentedControl(
+    items: List<T>,
+    selectedItem: T,
+    onItemSelected: (T) -> Unit,
+    labelMapper: (T) -> String,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(if (enabled) AppTheme.colors.background else AppTheme.colors.background.copy(alpha = 0.5f))
+            .border(BorderStroke(1.dp, AppTheme.colors.line), CircleShape)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        items.forEach { item ->
+            val isSelected = item == selectedItem
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(
+                        when {
+                            isSelected && enabled -> AppTheme.colors.accent
+                            isSelected && !enabled -> AppTheme.colors.muted.copy(alpha = 0.4f)
+                            else -> Color.Transparent
+                        }
+                    )
+                    .clickable(enabled = enabled) { onItemSelected(item) }
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = labelMapper(item),
+                    style = AppTheme.typography.smallLabel,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    color = when {
+                        isSelected && enabled -> AppTheme.colors.onAccent
+                        isSelected && !enabled -> AppTheme.colors.onAccent.copy(alpha = 0.7f)
+                        enabled -> AppTheme.colors.ink
+                        else -> AppTheme.colors.muted
+                    }
+                )
             }
         }
     }
@@ -518,7 +996,7 @@ private fun ThemePreviewTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else colors.line
+    val borderColor = if (isSelected) AppTheme.colors.accent else colors.line
     val borderWidth = if (isSelected) 2.dp else 1.dp
 
     Card(
@@ -528,7 +1006,7 @@ private fun ThemePreviewTile(
                 onClick = onClick,
                 role = Role.RadioButton
             ),
-        shape = AppShapes.statTiles,
+        shape = AppTheme.shapes.statTiles,
         border = BorderStroke(borderWidth, borderColor),
         colors = CardDefaults.cardColors(
             containerColor = colors.background
@@ -544,9 +1022,9 @@ private fun ThemePreviewTile(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
-                    .clip(AppShapes.milestoneCards)
+                    .clip(AppTheme.shapes.milestoneCards)
                     .background(colors.card)
-                    .border(BorderStroke(1.dp, colors.line), AppShapes.milestoneCards)
+                    .border(BorderStroke(1.dp, colors.line), AppTheme.shapes.milestoneCards)
                     .padding(8.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -565,7 +1043,7 @@ private fun ThemePreviewTile(
                         modifier = Modifier
                             .width(36.dp)
                             .height(4.dp)
-                            .clip(AppShapes.pills)
+                            .clip(CircleShape)
                             .background(colors.accent)
                     )
                 }
@@ -579,7 +1057,7 @@ private fun ThemePreviewTile(
                 Text(
                     text = title,
                     color = colors.ink,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTheme.typography.body,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.weight(1f)
                 )
@@ -588,7 +1066,7 @@ private fun ThemePreviewTile(
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
                         contentDescription = "Selected checkmark",
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = AppTheme.colors.accent,
                         modifier = Modifier.size(20.dp)
                     )
                 }

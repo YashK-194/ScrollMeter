@@ -103,6 +103,18 @@ fun MainContainerScreen(
     val appThemeMode by settingsRepository.appTheme.collectAsState()
     val isTrackingPaused by settingsRepository.isTrackingPaused.collectAsState()
     val ignoredPackages by settingsRepository.ignoredPackages.collectAsState()
+    val isNotchEnabled by settingsRepository.isNotchEnabled.collectAsState()
+    val isNotchRightSide by settingsRepository.isNotchRightSide.collectAsState()
+    val notchHeightPercent by settingsRepository.notchHeightPercent.collectAsState()
+    val isNotchPulseEnabled by settingsRepository.isNotchPulseEnabled.collectAsState()
+
+    androidx.compose.runtime.LaunchedEffect(isNotchEnabled) {
+        if (isNotchEnabled && android.provider.Settings.canDrawOverlays(context)) {
+            try {
+                context.startService(android.content.Intent(context, com.scrollodometer.app.service.FloatingNotchService::class.java))
+            } catch (_: Exception) {}
+        }
+    }
 
     // Query past days totals for yesterday comparison
     val pastDaysTotals by databaseDao.getPastDaysTotals(2).collectAsState(initial = emptyList())
@@ -350,7 +362,23 @@ fun MainContainerScreen(
                             onReviewDisclosure = {
                                 showDisclosure = true
                             },
-                            onOpenDebugMenu = onOpenDebugMenu
+                            onOpenDebugMenu = onOpenDebugMenu,
+                            isNotchEnabled = isNotchEnabled,
+                            onNotchEnabledChange = { enabled ->
+                                settingsRepository.setNotchEnabled(enabled)
+                            },
+                            isNotchRightSide = isNotchRightSide,
+                            onNotchRightSideChange = { isRight ->
+                                settingsRepository.setNotchRightSide(isRight)
+                            },
+                            notchHeightPercent = notchHeightPercent,
+                            onNotchHeightPercentChange = { percent ->
+                                settingsRepository.setNotchHeightPercent(percent)
+                            },
+                            isNotchPulseEnabled = isNotchPulseEnabled,
+                            onNotchPulseEnabledChange = { enabled ->
+                                settingsRepository.setNotchPulseEnabled(enabled)
+                            }
                         )
                     }
                 }

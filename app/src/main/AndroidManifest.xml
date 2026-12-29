@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -36,6 +38,16 @@
             android:exported="false"
             android:label="Known-Length Test List"
             android:theme="@style/Theme.ScrollMeter" />
+
+        <activity
+            android:name=".ui.NotchPermissionActivity"
+            android:exported="false"
+            android:label="Display Over Other Apps Permission"
+            android:theme="@style/Theme.ScrollMeter" />
+
+        <service
+            android:name=".service.FloatingNotchService"
+            android:exported="false" />
 
         <service
             android:name=".service.ScrollAccessibilityService"

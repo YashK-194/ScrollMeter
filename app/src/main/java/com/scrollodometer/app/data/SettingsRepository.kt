@@ -44,6 +44,30 @@ class SettingsRepository private constructor(context: Context) {
     )
     val ignoredPackages: StateFlow<Set<String>> = _ignoredPackages.asStateFlow()
 
+    private val _isNotchEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_NOTCH_ENABLED, false)
+    )
+    val isNotchEnabled: StateFlow<Boolean> = _isNotchEnabled.asStateFlow()
+
+    private val _isNotchRightSide = MutableStateFlow(
+        prefs.getBoolean(KEY_NOTCH_RIGHT_SIDE, false)
+    )
+    val isNotchRightSide: StateFlow<Boolean> = _isNotchRightSide.asStateFlow()
+
+    private val _notchHeightPercent = MutableStateFlow(
+        try {
+            prefs.getFloat(KEY_NOTCH_HEIGHT_PERCENT, 0.3f)
+        } catch (_: Exception) {
+            0.3f
+        }
+    )
+    val notchHeightPercent: StateFlow<Float> = _notchHeightPercent.asStateFlow()
+
+    private val _isNotchPulseEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_NOTCH_PULSE_ENABLED, true)
+    )
+    val isNotchPulseEnabled: StateFlow<Boolean> = _isNotchPulseEnabled.asStateFlow()
+
     fun setUnitSystem(unitSystem: UnitSystem) {
         _unitSystem.value = unitSystem
         prefs.edit().putString(KEY_UNIT_SYSTEM, unitSystem.name).apply()
@@ -74,12 +98,37 @@ class SettingsRepository private constructor(context: Context) {
         return _ignoredPackages.value.contains(packageName)
     }
 
+    fun setNotchEnabled(enabled: Boolean) {
+        _isNotchEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_NOTCH_ENABLED, enabled).apply()
+    }
+
+    fun setNotchRightSide(isRight: Boolean) {
+        _isNotchRightSide.value = isRight
+        prefs.edit().putBoolean(KEY_NOTCH_RIGHT_SIDE, isRight).apply()
+    }
+
+    fun setNotchHeightPercent(percent: Float) {
+        val clamped = percent.coerceIn(0f, 1f)
+        _notchHeightPercent.value = clamped
+        prefs.edit().putFloat(KEY_NOTCH_HEIGHT_PERCENT, clamped).apply()
+    }
+
+    fun setNotchPulseEnabled(enabled: Boolean) {
+        _isNotchPulseEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_NOTCH_PULSE_ENABLED, enabled).apply()
+    }
+
     fun clearAllSettings() {
         prefs.edit().clear().apply()
         _unitSystem.value = UnitSystem.METRIC
         _appTheme.value = AppThemeMode.CREAM_BROWN
         _isTrackingPaused.value = false
         _ignoredPackages.value = emptySet()
+        _isNotchEnabled.value = false
+        _isNotchRightSide.value = false
+        _notchHeightPercent.value = 0.3f
+        _isNotchPulseEnabled.value = true
     }
 
     companion object {
@@ -88,6 +137,10 @@ class SettingsRepository private constructor(context: Context) {
         private const val KEY_APP_THEME = "app_theme"
         private const val KEY_TRACKING_PAUSED = "tracking_paused"
         private const val KEY_IGNORED_PACKAGES = "ignored_packages"
+        private const val KEY_NOTCH_ENABLED = "notch_enabled"
+        private const val KEY_NOTCH_RIGHT_SIDE = "notch_right_side"
+        private const val KEY_NOTCH_HEIGHT_PERCENT = "notch_height_percent"
+        private const val KEY_NOTCH_PULSE_ENABLED = "notch_pulse_enabled"
 
         @Volatile
         private var INSTANCE: SettingsRepository? = null

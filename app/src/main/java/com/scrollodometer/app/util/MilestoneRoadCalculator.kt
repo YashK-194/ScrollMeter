@@ -90,6 +90,6 @@ object MilestoneRoadCalculator {
 
     fun formatTimestamp(timestampMs: Long): String {
         val sdf = SimpleDateFormat("h:mm a", Locale.US)
-        return "Reached " + sdf.format(Date(timestampMs))
+        return "reached " + sdf.format(Date(timestampMs))
     }
 }

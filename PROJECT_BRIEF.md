@@ -29,7 +29,8 @@
 - Navigation & Material 3 UI: `MainContainerScreen` with top app bar, `NavigationBar` tabs (Home, History, Settings), and `Crossfade(tween(300))` tab transitions.
 - Redesigned Home Screen: 6 core sections: Header, HeroCard with yesterday comparisons, StatTiles2x2, 24-hour HourlyChartCard, ByAppCard, and MilestonesRoadSection.
 - Restyled History Screen: `HistoryScreen` featuring custom `Canvas` 7-day bar chart with interactive bar tap selection tooltip (showing date, distance, swipes) and 30-day trend chart with smooth Canvas path.
-- Restyled Settings Screen & Floating Notch Card: `SettingsScreen` with Theme selector (Warm Cream / Deep Dark), Floating Notch Card position preview (Side: Left/Right, Height fraction offset) and disable toggle, Metric/Imperial unit selector, per-app tracking toggles, tracking pause switch, data deletion confirmation dialog, and accessibility health check.
+- Restyled Settings Screen & Notch Controls: `SettingsScreen` with Theme selector (Warm Cream / Deep Dark), Floating Notch Card position preview (Side: Left/Right, Height fraction offset) and toggle, overlay permission trigger, Metric/Imperial unit selector, per-app tracking toggles, tracking pause switch, data deletion confirmation dialog, and accessibility health check.
+- Floating Notch System Overlay: `FloatingNotchService` (`WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY`), `NotchPermissionActivity` & `NotchPermissionScreen` (plain language permission explanation & settings intent launch), translucent resting tab with 1Hz live distance updates, vertical edge drag, spring snap, side flip across screen centerline, system gesture exclusion (`setSystemGestureExclusionRects`), expanded opaque panel with live metrics, top apps breakdown & landmark progress, 5s auto-close timer, and keyguard hiding (`KeyguardManager`).
 - Theme-Matched Social Share Card Helper: `ShareCardHelper` rendering styled high-DPI 1080x1350 PNG achievement cards matching the active app theme (Warm Cream vs Deep Dark) saved to app cache directory (`cache/share_cards/`) and shared via system share sheet with `FileProvider` (`com.scrollodometer.app.fileprovider`).
 - Isolated Debug Menu: `DebugToolsMenuScreen` gated under `com.scrollodometer.app.BuildConfig.DEBUG == true`, keeping release builds clean while providing access to Signal Lab Engine, Event Census Inspector, Known-Length Verification List, Raw Metrics Check Screen, and Reset Today Data / Reset Stats controls.
 - Release Build Policy: Passive scroll-only event policy (`TYPE_VIEW_SCROLLED`) for release builds.
@@ -66,5 +67,6 @@
 - P2-M1: DB Migration 1->2, Swipe & Hourly Telemetry, Debug Metrics Check Screen & Verification [Completed]
 - P2-M2: Redesigned Home Screen & Milestone Road Calculator [Completed]
 - P2-M3: Everything else restyled, history charts, settings, floating notch card, theme share card & debug isolation [Completed]
+- P2-M4: Floating Notch Overlay Feature, Permission Flow, Drag, Expanded Panel & Settings Controls [Completed]
 - M6: Reliability + ruler calibration, multi-device emulator testing
 - M7: Play Store preparation, release bundle, policy declarations

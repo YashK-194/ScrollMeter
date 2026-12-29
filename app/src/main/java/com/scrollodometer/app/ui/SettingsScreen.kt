@@ -48,7 +48,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -86,7 +85,15 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     appThemeMode: AppThemeMode = AppThemeMode.CREAM_BROWN,
     onAppThemeChange: (AppThemeMode) -> Unit = {},
-    onOpenDebugMenu: (() -> Unit)? = null
+    onOpenDebugMenu: (() -> Unit)? = null,
+    isNotchEnabled: Boolean = false,
+    onNotchEnabledChange: (Boolean) -> Unit = {},
+    isNotchRightSide: Boolean = false,
+    onNotchRightSideChange: (Boolean) -> Unit = {},
+    notchHeightPercent: Float = 0.3f,
+    onNotchHeightPercentChange: (Float) -> Unit = {},
+    isNotchPulseEnabled: Boolean = true,
+    onNotchPulseEnabledChange: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -343,8 +350,33 @@ fun SettingsScreen(
             }
         }
 
-        // 3. Floating Notch Card (Disabled for now until P2-M4)
-        FloatingNotchSettingsCard()
+        // 3. Floating Notch Card
+        FloatingNotchSettingsCard(
+            isNotchEnabled = isNotchEnabled,
+            onNotchEnabledToggle = { enabled ->
+                if (enabled) {
+                    if (android.provider.Settings.canDrawOverlays(context)) {
+                        onNotchEnabledChange(true)
+                        try {
+                            context.startService(android.content.Intent(context, com.scrollodometer.app.service.FloatingNotchService::class.java))
+                        } catch (_: Exception) {}
+                    } else {
+                        context.startActivity(android.content.Intent(context, com.scrollodometer.app.ui.NotchPermissionActivity::class.java))
+                    }
+                } else {
+                    onNotchEnabledChange(false)
+                    try {
+                        context.stopService(android.content.Intent(context, com.scrollodometer.app.service.FloatingNotchService::class.java))
+                    } catch (_: Exception) {}
+                }
+            },
+            isNotchRightSide = isNotchRightSide,
+            onNotchRightSideChange = onNotchRightSideChange,
+            notchHeightPercent = notchHeightPercent,
+            onNotchHeightPercentChange = onNotchHeightPercentChange,
+            isNotchPulseEnabled = isNotchPulseEnabled,
+            onNotchPulseEnabledChange = onNotchPulseEnabledChange
+        )
 
         // 4. Units Section (Metric / Imperial)
         Card(
@@ -756,9 +788,17 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun FloatingNotchSettingsCard() {
-    var side by remember { mutableStateOf("Left") }
-    var heightFraction by remember { mutableFloatStateOf(0.3f) }
+private fun FloatingNotchSettingsCard(
+    isNotchEnabled: Boolean,
+    onNotchEnabledToggle: (Boolean) -> Unit,
+    isNotchRightSide: Boolean,
+    onNotchRightSideChange: (Boolean) -> Unit,
+    notchHeightPercent: Float,
+    onNotchHeightPercentChange: (Float) -> Unit,
+    isNotchPulseEnabled: Boolean,
+    onNotchPulseEnabledChange: (Boolean) -> Unit
+) {
+    val side = if (isNotchRightSide) "Right" else "Left"
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -783,17 +823,17 @@ private fun FloatingNotchSettingsCard() {
                 Icon(
                     imageVector = Icons.Outlined.Smartphone,
                     contentDescription = null,
-                    tint = AppTheme.colors.muted
+                    tint = AppTheme.colors.accent
                 )
                 Text(
                     text = "Floating Notch (Odometer)",
                     style = AppTheme.typography.sectionTitle,
-                    color = AppTheme.colors.muted,
+                    color = AppTheme.colors.ink,
                     fontWeight = FontWeight.Bold
                 )
             }
 
-            // Show Notch switch toggle (disabled)
+            // Show Notch switch toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -804,24 +844,29 @@ private fun FloatingNotchSettingsCard() {
                         text = "Show Floating Notch",
                         style = AppTheme.typography.body,
                         fontWeight = FontWeight.Medium,
-                        color = AppTheme.colors.muted
+                        color = AppTheme.colors.ink
                     )
                     Text(
-                        text = "Needs 'Display over other apps'",
+                        text = "Displays live scroll meter overlay over apps",
                         style = AppTheme.typography.smallLabel,
-                        color = AppTheme.colors.muted.copy(alpha = 0.7f)
+                        color = AppTheme.colors.muted
                     )
                 }
                 Switch(
-                    checked = false,
-                    onCheckedChange = {},
-                    enabled = false
+                    checked = isNotchEnabled,
+                    onCheckedChange = { onNotchEnabledToggle(it) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = AppTheme.colors.onAccent,
+                        checkedTrackColor = AppTheme.colors.accent,
+                        uncheckedThumbColor = AppTheme.colors.muted,
+                        uncheckedTrackColor = AppTheme.colors.background
+                    )
                 )
             }
 
             HorizontalDivider(color = AppTheme.colors.line.copy(alpha = 0.5f))
 
-            // Side Segmented Control (disabled)
+            // Side Segmented Control
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "Notch Screen Side",
@@ -831,9 +876,11 @@ private fun FloatingNotchSettingsCard() {
                 SegmentedControl(
                     items = listOf("Left", "Right"),
                     selectedItem = side,
-                    onItemSelected = { side = it },
+                    onItemSelected = { selected ->
+                        onNotchRightSideChange(selected == "Right")
+                    },
                     labelMapper = { it },
-                    enabled = false
+                    enabled = true
                 )
             }
 
@@ -845,20 +892,25 @@ private fun FloatingNotchSettingsCard() {
                     color = AppTheme.colors.muted
                 )
                 Slider(
-                    value = heightFraction,
-                    onValueChange = { heightFraction = it },
-                    enabled = false,
+                    value = notchHeightPercent,
+                    onValueChange = onNotchHeightPercentChange,
+                    enabled = true,
                     colors = SliderDefaults.colors(
-                        disabledThumbColor = AppTheme.colors.muted,
-                        disabledActiveTrackColor = AppTheme.colors.muted.copy(alpha = 0.5f)
+                        thumbColor = AppTheme.colors.accent,
+                        activeTrackColor = AppTheme.colors.accent,
+                        inactiveTrackColor = AppTheme.colors.line
                     )
                 )
-                NotchMiniPhonePreview(side = side, heightFraction = heightFraction)
+                NotchMiniPhonePreview(
+                    side = side,
+                    heightFraction = notchHeightPercent,
+                    isNotchEnabled = isNotchEnabled
+                )
             }
 
             HorizontalDivider(color = AppTheme.colors.line.copy(alpha = 0.5f))
 
-            // Milestone pulse toggle (disabled)
+            // Milestone pulse toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -869,18 +921,23 @@ private fun FloatingNotchSettingsCard() {
                         text = "Milestone Pulse",
                         style = AppTheme.typography.body,
                         fontWeight = FontWeight.Medium,
-                        color = AppTheme.colors.muted
+                        color = AppTheme.colors.ink
                     )
                     Text(
                         text = "Widen briefly at each milestone",
                         style = AppTheme.typography.smallLabel,
-                        color = AppTheme.colors.muted.copy(alpha = 0.7f)
+                        color = AppTheme.colors.muted
                     )
                 }
                 Switch(
-                    checked = false,
-                    onCheckedChange = {},
-                    enabled = false
+                    checked = isNotchPulseEnabled,
+                    onCheckedChange = onNotchPulseEnabledChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = AppTheme.colors.onAccent,
+                        checkedTrackColor = AppTheme.colors.accent,
+                        uncheckedThumbColor = AppTheme.colors.muted,
+                        uncheckedTrackColor = AppTheme.colors.background
+                    )
                 )
             }
         }
@@ -890,7 +947,8 @@ private fun FloatingNotchSettingsCard() {
 @Composable
 private fun NotchMiniPhonePreview(
     side: String,
-    heightFraction: Float
+    heightFraction: Float,
+    isNotchEnabled: Boolean = false
 ) {
     Box(
         modifier = Modifier
@@ -923,7 +981,7 @@ private fun NotchMiniPhonePreview(
             val alignment = if (side == "Left") Alignment.TopStart else Alignment.TopEnd
             val topOffset = 8.dp + (60.dp * heightFraction.coerceIn(0f, 1f))
 
-            // Floating Notch Pill (disabled appearance)
+            // Floating Notch Pill
             Box(
                 modifier = Modifier
                     .padding(top = topOffset, start = if (side == "Left") 2.dp else 0.dp, end = if (side == "Right") 2.dp else 0.dp)
@@ -931,7 +989,9 @@ private fun NotchMiniPhonePreview(
                     .width(16.dp)
                     .height(6.dp)
                     .clip(CircleShape)
-                    .background(AppTheme.colors.muted.copy(alpha = 0.6f))
+                    .background(
+                        if (isNotchEnabled) AppTheme.colors.accent else AppTheme.colors.muted.copy(alpha = 0.6f)
+                    )
             )
         }
     }

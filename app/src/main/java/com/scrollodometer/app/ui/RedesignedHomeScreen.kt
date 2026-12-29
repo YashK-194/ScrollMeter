@@ -16,6 +16,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,6 +123,7 @@ fun RedesignedHomeScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -886,10 +889,11 @@ private fun MilestonesRoadSection(
                 )
 
                 // 3 Upcoming
-                roadState.upcoming.forEach { milestone ->
+                roadState.upcoming.forEachIndexed { index, milestone ->
                     UpcomingMilestoneCard(
                         milestone = milestone,
-                        unitSystem = unitSystem
+                        unitSystem = unitSystem,
+                        isNext = index == 0
                     )
                 }
             }
@@ -908,7 +912,7 @@ private fun RoadTrackColumn(
     val infiniteTransition = rememberInfiniteTransition(label = "PulsingRing")
     val ringScale by infiniteTransition.animateFloat(
         initialValue = 1.0f,
-        targetValue = 1.35f,
+        targetValue = 1.40f,
         animationSpec = infiniteRepeatable(
             animation = tween(1200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
@@ -937,99 +941,123 @@ private fun RoadTrackColumn(
                 val centerPx = size.width / 2f
                 val totalH = size.height
 
-                // Calculate split position for phone marker
-                val markerY = if (totalNodes > 1) {
-                    val step = totalH / totalNodes
-                    (currentMarkerIndex + 0.5f) * step
-                } else {
-                    totalH / 2f
-                }
+                val cardHeightPx = 76.dp.toPx()
+                val gapPx = 16.dp.toPx()
+                val rowHeightPx = cardHeightPx + gapPx
 
-                // Solid center lane behind marker (top to markerY)
+                val markerCenterY = currentMarkerIndex * rowHeightPx + cardHeightPx / 2f
+
+                // Solid center lane behind marker (top to markerCenterY)
                 drawLine(
                     color = laneColor,
                     start = Offset(centerPx, 0f),
-                    end = Offset(centerPx, markerY),
+                    end = Offset(centerPx, markerCenterY),
                     strokeWidth = 3.dp.toPx()
                 )
 
-                // Dashed center lane ahead of marker (markerY to bottom)
-                val pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+                // Dashed center lane ahead of marker (markerCenterY to bottom)
+                val dashedPathEffect = PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 10.dp.toPx()), 0f)
                 drawLine(
                     color = laneColor.copy(alpha = 0.7f),
-                    start = Offset(centerPx, markerY),
+                    start = Offset(centerPx, markerCenterY),
                     end = Offset(centerPx, totalH),
                     strokeWidth = 3.dp.toPx(),
-                    pathEffect = pathEffect
+                    pathEffect = dashedPathEffect
                 )
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.fillMaxHeight(),
-            verticalArrangement = Arrangement.SpaceAround,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Passed nodes
-            roadState.recentPassed.forEach { _ ->
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .background(AppTheme.colors.accent, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = AppTheme.colors.onAccent,
-                        modifier = Modifier.size(14.dp)
+
+                // Horizontal ticks joining road to milestone cards
+                for (i in 0 until totalNodes) {
+                    val nodeY = i * rowHeightPx + cardHeightPx / 2f
+                    val isUpcoming = i > currentMarkerIndex
+                    val tickColor = if (isUpcoming) laneColor.copy(alpha = 0.6f) else laneColor
+                    val tickEffect = if (isUpcoming) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()), 0f) else null
+
+                    drawLine(
+                        color = tickColor,
+                        start = Offset(centerPx, nodeY),
+                        end = Offset(size.width, nodeY),
+                        strokeWidth = 2.dp.toPx(),
+                        pathEffect = tickEffect
                     )
                 }
             }
+    ) {
+        val cardHeightDp = 76.dp
+        val gapDp = 16.dp
+        val rowHeightDp = cardHeightDp + gapDp
 
-            // Phone Icon Marker sitting on road
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(44.dp)
-            ) {
-                // Pulsing Ring
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .scale(ringScale)
-                        .alpha(ringAlpha)
-                        .background(AppTheme.colors.accent.copy(alpha = 0.6f), CircleShape)
-                )
+        for (i in 0 until totalNodes) {
+            val centerYDp = rowHeightDp * i + cardHeightDp / 2
 
-                // 30x44dp Phone Icon Marker Container
-                Surface(
-                    modifier = Modifier.size(width = 28.dp, height = 40.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    color = AppTheme.colors.accent,
-                    shadowElevation = 4.dp
-                ) {
+            when {
+                i < currentMarkerIndex -> {
+                    // Passed node: checked node ✓
                     Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = centerYDp - 11.dp)
+                            .size(22.dp)
+                            .background(AppTheme.colors.accent, CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.PhoneAndroid,
-                            contentDescription = "You are here",
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Passed",
                             tint = AppTheme.colors.onAccent,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                     }
                 }
-            }
+                i == currentMarkerIndex -> {
+                    // 30x44dp phone icon marker sitting on road with softly pulsing ring
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = centerYDp - 22.dp)
+                            .size(width = 30.dp, height = 44.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // Pulsing Ring
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .scale(ringScale)
+                                .alpha(ringAlpha)
+                                .background(AppTheme.colors.accent.copy(alpha = 0.6f), CircleShape)
+                        )
 
-            // Upcoming nodes
-            roadState.upcoming.forEach { _ ->
-                Box(
-                    modifier = Modifier
-                        .size(20.dp)
-                        .background(roadColor, CircleShape)
-                        .border(2.dp, laneColor.copy(alpha = 0.6f), CircleShape)
-                )
+                        // 30x44dp Phone Icon Marker Container
+                        Surface(
+                            modifier = Modifier.size(width = 30.dp, height = 44.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            color = AppTheme.colors.accent,
+                            shadowElevation = 4.dp
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PhoneAndroid,
+                                    contentDescription = "You are here",
+                                    tint = AppTheme.colors.onAccent,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    // Upcoming node: hollow node ◯
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = centerYDp - 10.dp)
+                            .size(20.dp)
+                            .background(roadColor, CircleShape)
+                            .border(2.dp, laneColor.copy(alpha = 0.7f), CircleShape)
+                    )
+                }
             }
         }
     }
@@ -1042,7 +1070,7 @@ private fun PassedMilestoneCard(
 ) {
     val timestampText = milestone.reachedTimestampMs?.let {
         MilestoneRoadCalculator.formatTimestamp(it)
-    } ?: "Passed"
+    } ?: "reached"
 
     Card(
         modifier = Modifier
@@ -1067,7 +1095,7 @@ private fun PassedMilestoneCard(
                     color = AppTheme.colors.ink
                 )
                 Text(
-                    text = UnitUtils.formatDistance(milestone.thresholdMeters, unitSystem),
+                    text = formatLandmarkHeight(milestone.thresholdMeters, unitSystem),
                     style = AppTheme.typography.smallLabel,
                     color = AppTheme.colors.muted
                 )
@@ -1110,8 +1138,8 @@ private fun CurrentMarkerCard(
             .fillMaxWidth()
             .height(76.dp),
         shape = AppShapes.milestoneCards,
-        colors = CardDefaults.cardColors(containerColor = AppTheme.colors.card),
-        border = BorderStroke(2.dp, AppTheme.colors.accent)
+        colors = CardDefaults.cardColors(containerColor = AppTheme.colors.accent),
+        border = BorderStroke(1.dp, AppTheme.colors.accent)
     ) {
         Row(
             modifier = Modifier
@@ -1123,7 +1151,7 @@ private fun CurrentMarkerCard(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Surface(
                     shape = AppShapes.pills,
-                    color = AppTheme.colors.accent
+                    color = AppTheme.colors.onAccent.copy(alpha = 0.2f)
                 ) {
                     Text(
                         text = "You are here",
@@ -1135,17 +1163,17 @@ private fun CurrentMarkerCard(
                 }
 
                 Text(
-                    text = "${UnitUtils.formatDistance(roadState.currentDistanceMeters, unitSystem)} • ${NumberFormat.getInstance(Locale.US).format(roadState.totalSwipes)} swipes",
+                    text = "${UnitUtils.formatDistance(roadState.currentDistanceMeters, unitSystem)} · ${NumberFormat.getInstance(Locale.US).format(roadState.totalSwipes)} swipes",
                     style = AppTheme.typography.body,
                     fontWeight = FontWeight.Bold,
-                    color = AppTheme.colors.ink
+                    color = AppTheme.colors.onAccent
                 )
             }
 
             Icon(
-                imageVector = Icons.Outlined.PhoneAndroid,
-                contentDescription = null,
-                tint = AppTheme.colors.accent,
+                imageVector = Icons.Filled.PhoneAndroid,
+                contentDescription = "You are here",
+                tint = AppTheme.colors.onAccent,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -1155,15 +1183,33 @@ private fun CurrentMarkerCard(
 @Composable
 private fun UpcomingMilestoneCard(
     milestone: MilestoneRoadItem,
-    unitSystem: UnitSystem
+    unitSystem: UnitSystem,
+    isNext: Boolean
 ) {
-    Card(
+    val line = AppTheme.colors.line
+    val containerAlpha = if (isNext) 0.5f else 0.35f
+    val borderAlpha = if (isNext) 0.9f else 0.6f
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(76.dp),
-        shape = AppShapes.milestoneCards,
-        colors = CardDefaults.cardColors(containerColor = AppTheme.colors.card.copy(alpha = 0.6f)),
-        border = BorderStroke(1.dp, AppTheme.colors.line.copy(alpha = 0.6f))
+            .height(76.dp)
+            .clip(AppShapes.milestoneCards)
+            .background(AppTheme.colors.card.copy(alpha = containerAlpha))
+            .drawBehind {
+                val strokePx = 1.dp.toPx()
+                val dashPx = 8.dp.toPx()
+                val gapPx = 6.dp.toPx()
+                val radiusPx = 18.dp.toPx()
+                val pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashPx, gapPx), 0f)
+                drawRoundRect(
+                    color = line.copy(alpha = borderAlpha),
+                    topLeft = Offset(strokePx / 2f, strokePx / 2f),
+                    size = Size(size.width - strokePx, size.height - strokePx),
+                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                    style = Stroke(width = strokePx, pathEffect = pathEffect)
+                )
+            }
     ) {
         Row(
             modifier = Modifier
@@ -1177,10 +1223,10 @@ private fun UpcomingMilestoneCard(
                     text = milestone.name,
                     style = AppTheme.typography.body,
                     fontWeight = FontWeight.Bold,
-                    color = AppTheme.colors.ink.copy(alpha = 0.8f)
+                    color = AppTheme.colors.ink.copy(alpha = if (isNext) 0.95f else 0.75f)
                 )
                 Text(
-                    text = UnitUtils.formatDistance(milestone.thresholdMeters, unitSystem),
+                    text = formatLandmarkHeight(milestone.thresholdMeters, unitSystem),
                     style = AppTheme.typography.smallLabel,
                     color = AppTheme.colors.muted
                 )
@@ -1188,18 +1234,47 @@ private fun UpcomingMilestoneCard(
 
             Surface(
                 shape = AppShapes.pills,
-                color = AppTheme.colors.line.copy(alpha = 0.3f)
+                color = if (isNext) AppTheme.colors.accent.copy(alpha = 0.12f) else AppTheme.colors.line.copy(alpha = 0.35f)
             ) {
                 Text(
-                    text = "${UnitUtils.formatDistance(milestone.remainingDistanceMeters, unitSystem)} to go",
+                    text = formatDistanceToGo(milestone.remainingDistanceMeters, unitSystem),
                     style = AppTheme.typography.smallLabel,
-                    color = AppTheme.colors.muted,
+                    color = if (isNext) AppTheme.colors.accent else AppTheme.colors.muted,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
         }
     }
+}
+
+private fun formatLandmarkHeight(meters: Double, unitSystem: UnitSystem): String {
+    return when (unitSystem) {
+        UnitSystem.METRIC -> {
+            when {
+                meters >= 1000.0 -> {
+                    val km = meters / 1000.0
+                    if (km % 1.0 == 0.0) {
+                        String.format(Locale.US, "%.0f km", km)
+                    } else {
+                        String.format(Locale.US, "%.1f km", km)
+                    }
+                }
+                else -> String.format(Locale.US, "%.0f m", meters)
+            }
+        }
+        UnitSystem.IMPERIAL -> UnitUtils.formatDistance(meters, unitSystem)
+    }
+}
+
+private fun formatDistanceToGo(meters: Double, unitSystem: UnitSystem): String {
+    val dist = UnitUtils.formatDistance(meters, unitSystem)
+    val cleaned = dist
+        .replace(".0 m", " m")
+        .replace(".00 km", " km")
+        .replace(Regex("(\\.\\d)0 km"), "$1 km")
+        .replace(Regex("(\\.\\d)0 mi"), "$1 mi")
+    return "$cleaned to go"
 }
 
 private fun formatHourLabel(hour: Int): String {

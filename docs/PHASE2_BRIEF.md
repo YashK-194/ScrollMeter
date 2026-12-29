@@ -30,7 +30,19 @@ Phase 2 upgrades **Scroll Meter** from single-metric daily scroll distance track
    - Theme-Matched Share Card Helper (`ShareCardHelper.kt`) rendering 1080x1350 PNG cards in Warm Cream vs Deep Dark styles with FileProvider integration.
    - Smooth `Crossfade(tween(300))` tab transition animations in `MainContainerScreen.kt`.
 
-4. **P2-M4: Landmark Milestone Timestamps & Achievement UI**
+4. **P2-M4: Floating Notch Overlay Feature** (*Task 29 & Task 30 - Completed*)
+   - Notch permission flow (`NotchPermissionActivity`, `NotchPermissionScreen`) with plain language explanation and `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` launch.
+   - Foreground service `FloatingNotchService` using `WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY`.
+   - Translucent resting tab docked to screen edge with 1Hz live distance updates.
+   - Edge vertical drag, spring snap, and side flip (Left <-> Right) when dragged past screen centerline.
+   - System gesture exclusion (`setSystemGestureExclusionRects` on API 29+) on resting tab bounds.
+   - Expanded opaque panel displaying live daily distance, swipes count, top 3 apps breakdown with launcher icons, and current landmark progress bar.
+   - 5-second auto-close timer returning expanded panel to translucent resting state after inactivity.
+   - Keyguard hiding via `BroadcastReceiver` (`ACTION_SCREEN_OFF`, `ACTION_USER_PRESENT`) and `KeyguardManager.isKeyguardLocked()`.
+   - Fully enabled notch controls in `SettingsScreen.kt` (enable/disable toggle, overlay permission flow launch button, side selector, vertical position slider, interactive preview card).
+   - Comprehensive unit test suite (`FloatingNotchTest`).
+
+5. **P2-M5: Landmark Milestone Timestamps & Achievement UI**
    - Detailed landmark timeline screen showing exact reach timestamps (e.g., "Taj Mahal reached at 2:14 PM").
    - Enhanced social share cards incorporating landmark achievement timestamps and swipe counts.
 
@@ -94,3 +106,15 @@ Phase 2 upgrades **Scroll Meter** from single-metric daily scroll distance track
 
 ### 4. Landmark Milestone Threshold Engine
 - **Rule**: Detect crossings of 12 landmark thresholds and record reach timestamps in `MilestoneReachedEntity`.
+
+### 5. Floating Notch Overlay Subsystem Architecture (P2-M4)
+- **Overlay Window Type**: `WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY` (API 26+) / `TYPE_PHONE` (API <26).
+- **Window Flags**: `FLAG_NOT_FOCUSABLE`, `FLAG_LAYOUT_IN_SCREEN`, `FLAG_LAYOUT_NO_LIMITS`, `FLAG_SHOW_WHEN_LOCKED`.
+- **Resting State Tab**: Translucent pill layout docked to screen edge (Left or Right), displaying formatted live distance (1Hz updates from `DailyScrollDao` + `CountingEngine`).
+- **Touch Gesture Handling**: `MotionEvent.ACTION_DOWN/MOVE/UP` listener on resting tab supporting vertical drag along edge, side flip when dragged across screen centerline (updating `notchSide` preference), and spring snap docking back to screen edge.
+- **System Gesture Exclusion**: API 29+ (`setSystemGestureExclusionRects`) applied to resting tab bounds to avoid back-swipe conflicts.
+- **Expanded Panel**: Opaque card popup displaying total distance, swipes count, top 3 apps breakdown with launcher icons, landmark progress bar, and close button.
+- **Auto-Close**: 5-second inactivity timer automatically collapses expanded panel back to translucent tab state.
+- **Keyguard Integration**: `BroadcastReceiver` listening to screen events & keyguard state (`isKeyguardLocked()`) to hide overlay when locked and unhide when unlocked.
+- **Permission Flow**: `NotchPermissionActivity` & `NotchPermissionScreen` displaying plain language explanation before launching `Settings.ACTION_MANAGE_OVERLAY_PERMISSION`.
+

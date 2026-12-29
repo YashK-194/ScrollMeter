@@ -1,15 +1,16 @@
 # PROGRESS LOG: Scroll Meter
 
 ## Current Status
-- Current Milestone: Phase 2 / P2-M3 - Everything else restyled, history charts, settings, and debug isolation (`Task_28_RunAndVerify`)
-- Status: Completed P2-M3 (Task 28)
+- Current Milestone: Phase 2 / P2-M4 - Floating notch overlay, permission flow, position drag, expanded panel, and settings controls (`Task_30_RunAndVerify`)
+- Status: Completed P2-M4 (Task 30)
 
 ## Phase 2 Roadmap & Milestone Order
 - **P2-M1**: DB Migration 1->2 & Core Telemetry Engine (Task 23 & Task 24 - Completed)
 - **P2-M2**: Redesigned Home Screen & Design System (Task 26 - Completed)
 - **P2-M3**: Everything else restyled, history charts, settings, and debug isolation (Task 27 & Task 28 - Completed)
-- **P2-M4**: Landmark Milestone Timestamps & Achievement UI
-- **P2-M5**: Phase 2 Verification & UX Polish
+- **P2-M4**: Floating Notch Overlay Feature (Task 29 & Task 30 - Completed)
+- **P2-M5**: Landmark Milestone Timestamps & Achievement UI
+- **P2-M6**: Phase 2 Verification & UX Polish
 - **M6**: Reliability + Ruler Calibration
 - **M7**: Play Store Release Bundle & Policy Declarations
 
@@ -25,6 +26,7 @@
   7. Restyled Settings Screen (`SettingsScreen.kt`) with Theme preview selector, Floating Notch Card position controls, Unit selector, Per-app toggles, and Debug Tools isolation under `BuildConfig.DEBUG`.
   8. Theme-Matched Share Card (`ShareCardHelper.kt`) rendering Warm Cream vs Dark Mode PNG achievement cards.
   9. Fade-Through Tab Transitions (`MainContainerScreen.kt`) with `Crossfade(tween(300))` animation.
+  10. Floating Notch Overlay (`FloatingNotchService.kt`, `NotchPermissionActivity.kt`, `NotchPermissionScreen.kt`) with WindowManager system overlay, translucent resting tab (1Hz live distance updates), edge drag, spring snap, side flip, system gesture exclusion, expanded opaque panel (metrics, landmark progress, top 3 apps), 5s auto-close timer, keyguard hiding, and enabled Settings notch controls.
 
 ## Key Architecture & Setup Decisions
 - Package Name: `com.scrollodometer.app`
@@ -42,6 +44,7 @@
 - Restyled Settings Screen (`SettingsScreen.kt`): Theme selection (Warm Cream / Deep Dark), Floating Notch Card position preview (Side: Left/Right, Height fraction offset) and disable toggle, Unit selector (Metric/Imperial), Per-app tracking toggles, Pause switch, Data deletion with confirmation dialog, Accessibility service status check, and isolated Debug Tools entry (under `BuildConfig.DEBUG`).
 - Isolated Debug Menu (`DebugToolsMenuScreen.kt`): Exposed conditionally when `BuildConfig.DEBUG == true` via Settings screen bottom entry or `MainContainerScreen`. Includes Signal Lab Engine, Event Census Inspector, Known-Length Verification List, Raw Metrics Check Screen, and Reset Today Data / Reset Stats controls.
 - Theme-Matched Share Card Helper (`ShareCardHelper.kt`): High-DPI 1080x1350 PNG achievement cards dynamically rendered to match the user's active theme (Warm Cream `#F3EADB` background vs Deep Dark `#000000`), displaying top milestone reached, distance, reels/swipes count, and formatted date. Shared via system share sheet with `FileProvider`.
+- Floating Notch Overlay (`FloatingNotchService.kt`, `NotchPermissionActivity.kt`, `NotchPermissionScreen.kt`): WindowManager system overlay (`TYPE_APPLICATION_OVERLAY`), translucent resting tab with 1Hz live distance updates, edge vertical drag, spring snap, side flip (left/right screen edge), system gesture exclusion (`setSystemGestureExclusionRects`), expanded opaque panel showing live metrics, landmark progress & per-app breakdown, 5s auto-close timer, keyguard hiding (`KeyguardManager`), and enabled Settings notch controls.
 - Screen Transition Animation (`MainContainerScreen.kt`): Smooth `Crossfade(tween(300))` tab transition animations between Home, History, and Settings tabs.
 - Release Build Policy: Passive scroll-only event policy (`TYPE_VIEW_SCROLLED`) for release builds; debug utilities gated under `BuildConfig.DEBUG`.
 - Git Repository & Remote: `https://github.com/YashK-194/ScrollMeter.git`
@@ -57,6 +60,8 @@
 - Task 26 Redesigned Home Screen & Milestone Road Calculator: Complete (62 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
 - Task 27 Restyled History, Settings, Notch Card & Theme Share Card: Complete (`assembleDebug` passed)
 - Task 28 Phase 2 Milestone 3 Verification & Documentation: Complete (66 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
+- Task 29 Floating Notch Overlay, Permission Flow, Drag, Expanded Panel & Settings Controls: Complete (`FloatingNotchTest` & `FloatingNotchService` implemented)
+- Task 30 Phase 2 Milestone 4 Verification & Documentation: Complete (74 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
 
 ## Completed Tasks
 - [x] Task 1: Phone connection and Android Studio project setup
@@ -85,6 +90,8 @@
 - [x] Task 26: Redesigned Home Screen & Milestone Road Calculator (`Task_26_RedesignedHomeScreenAndRunVerify`)
 - [x] Task 27: Restyled History, Settings, Notch Card & Theme Share Card (`Task_27_RestyleHistorySettingsNotchCardAndThemeShareCard`)
 - [x] Task 28: Phase 2 Milestone 3 Verification & Documentation (`Task_28_RunAndVerify`)
+- [x] Task 29: Floating Notch Overlay, Permission Flow, Drag, Expanded Panel & Settings Controls (`Task_29_FloatingNotchOverlayAndSettings`)
+- [x] Task 30: Phase 2 Milestone 4 Verification & Documentation (`Task_30_RunAndVerify`)
 
 ## Known Issues / Blockers
 - None

@@ -34,7 +34,7 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Android Core APIs**: `AccessibilityService` (listening for `TYPE_VIEW_SCROLLED` events)
 
 ## Implementation Steps
-**Total Duration:** 41h 9m 11s
+**Total Duration:** 35h 51m 26s
 
 ### Task_9_ProgressDocAndLabDecisions: Document 5 Signal Lab decisions in PROGRESS.md and update PROJECT_BRIEF.md with Milestone 3 extension details.
 - **Status:** COMPLETED
@@ -225,12 +225,33 @@ Note: App must work on every Android phone (all manufacturers, screen sizes, And
 - **Duration:** 5h 59m 2s
 
 ### Task_28_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, confirm alignment with user requirements, update documentation, and git commit Phase 2 Milestone 3.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
+- **Updates:** Verified build and unit tests pass cleanly, updated PROGRESS.md, PROJECT_BRIEF.md, and docs/PHASE2_BRIEF.md. Verified restyled History screen (summary tiles, 7-day bar chart with tap detail, 30-day trend chart), restyled Settings screen (Theme tiles, Floating notch card preview, Units, Pause tracking, Supported apps, Privacy, Delete data dialog), theme-matched 1080x1350 Share Card helper, isolated debug menu under BuildConfig.DEBUG, and fade-through navigation transitions. Git commit pushed to origin/master. Critic agent completed full verification.
 - **Acceptance Criteria:**
   - make sure all existing tests pass
   - build pass
   - app does not crash
   - PROGRESS.md and docs/PHASE2_BRIEF.md updated with Phase 2 Milestone 3 progress
   - git commit 'Phase 2 Milestone 3: Everything else restyled, history charts, settings, and debug isolation' completed
-- **StartTime:** 2026-12-28 11:53:44 IST
+
+### Task_29_FloatingNotchOverlayAndSettings: Implement NotchPermissionActivity/Screen explanation flow & ACTION_MANAGE_OVERLAY_PERMISSION trigger, FloatingNotchService WindowManager overlay (resting translucent tab with 1Hz live distance updates, edge drag, spring snap, side flip, position persistence, gesture exclusion, expanded opaque panel with totals, per-app breakdown, next milestone bar, Open App button, auto-close), enabled Settings notch controls (Show notch toggle, Side segmented control, Height slider with mini-phone preview, Milestone pulse toggle), and unit tests.
+- **Status:** COMPLETED
+- **Updates:** Implemented NotchPermissionActivity/Screen plain language disclosure & permission flow, FloatingNotchService WindowManager overlay (resting translucent tab 36x68dp with live 1Hz distance updates, edge drag, spring snap, side flip, position persistence, gesture exclusion, expanded opaque panel with totals, per-app breakdown, next milestone bar, Open App button, auto-close), enabled Settings notch controls (Show notch toggle, Side selector, Height slider preview, Milestone pulse toggle), and unit tests. All 70 unit tests passed cleanly.
+- **Acceptance Criteria:**
+  - NotchPermissionActivity and NotchPermissionScreen plain language explanation and permission flow implemented
+  - FloatingNotchService WindowManager overlay implemented with resting translucent tab, live distance throttling, edge drag, spring snap, side flip, position persistence, and gesture exclusion
+  - Expanded panel implemented with total metrics, per-app breakdown, next milestone bar, Open App button, outside tap/idle timeout auto-close, keyguard hiding, and zero wake locks
+  - SettingsScreen floating notch controls (Show notch switch, Side selector, Height slider preview, Milestone pulse switch) fully enabled and wired
+  - Unit tests for notch position persistence, theme styling, permission checks, and panel data formatting pass
+- **Duration:** N/A
+
+### Task_30_RunAndVerify: Run and verify application stability, verify build, confirm existing tests pass, report critical UI issues, confirm alignment with user requirements, update PROGRESS.md, PROJECT_BRIEF.md, docs/PHASE2_BRIEF.md, and git commit Phase 2 Milestone 4.
+- **Status:** IN_PROGRESS
+- **Acceptance Criteria:**
+  - make sure all existing tests pass
+  - build pass
+  - app does not crash
+  - PROGRESS.md, PROJECT_BRIEF.md, and docs/PHASE2_BRIEF.md updated with Phase 2 Milestone 4 progress
+  - git commit 'Phase 2 Milestone 4: Floating notch overlay, permission flow, position drag, expanded panel, and settings controls' completed
+- **StartTime:** 2026-12-28 23:53:03 IST
 

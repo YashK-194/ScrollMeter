@@ -2,6 +2,7 @@ package com.scrollodometer.app.ui.theme
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -23,18 +24,18 @@ fun AppColors.toMaterialColorScheme() = if (this == BlackWhiteColors) {
         surface = card,
         onSurface = ink,
         surfaceVariant = card,
-        onSurfaceVariant = muted,
+        onSurfaceVariant = ink,
         outline = line,
         outlineVariant = line
     )
 } else {
     lightColorScheme(
-        primary = accent,
-        onPrimary = onAccent,
+        primary = ink,
+        onPrimary = ink,
         primaryContainer = card,
         onPrimaryContainer = ink,
-        secondary = muted,
-        onSecondary = background,
+        secondary = ink,
+        onSecondary = ink,
         secondaryContainer = card,
         onSecondaryContainer = ink,
         background = background,
@@ -42,7 +43,7 @@ fun AppColors.toMaterialColorScheme() = if (this == BlackWhiteColors) {
         surface = card,
         onSurface = ink,
         surfaceVariant = card,
-        onSurfaceVariant = muted,
+        onSurfaceVariant = ink,
         outline = line,
         outlineVariant = line
     )
@@ -66,13 +67,18 @@ fun ScrollMeterTheme(
 
         CompositionLocalProvider(
             LocalAppColors provides appColors,
-            LocalAppTypography provides AppTypography()
+            LocalAppTypography provides AppTypography(),
+            LocalContentColor provides appColors.ink
         ) {
             MaterialTheme(
                 colorScheme = materialColorScheme,
-                typography = Typography,
-                content = content
-            )
+                typography = Typography
+            ) {
+                CompositionLocalProvider(
+                    LocalContentColor provides appColors.ink,
+                    content = content
+                )
+            }
         }
     }
 }

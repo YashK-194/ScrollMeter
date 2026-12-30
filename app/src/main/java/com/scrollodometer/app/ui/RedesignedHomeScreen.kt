@@ -347,7 +347,7 @@ private fun HeroDistanceCard(
                     text = comparisonText,
                     style = AppTheme.typography.smallLabel,
                     color = when (isPositive) {
-                        true -> AppTheme.colors.accent
+                        true -> AppTheme.colors.ink
                         false -> AppTheme.colors.muted
                         null -> AppTheme.colors.ink
                     },
@@ -378,7 +378,7 @@ private fun HeroDistanceCard(
                     Icon(
                         imageVector = Icons.Default.Flag,
                         contentDescription = null,
-                        tint = AppTheme.colors.accent,
+                        tint = AppTheme.colors.ink,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -559,7 +559,7 @@ private fun StatTile(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = AppTheme.colors.accent.copy(alpha = 0.7f),
+                    tint = AppTheme.colors.muted,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -631,7 +631,7 @@ private fun HourlyChartCard(
                     Text(
                         text = peakLabel,
                         style = AppTheme.typography.smallLabel,
-                        color = AppTheme.colors.accent,
+                        color = AppTheme.colors.ink,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
@@ -805,7 +805,7 @@ private fun AppMetricRow(
                     text = UnitUtils.formatDistance(app.scrollDistanceMeters, unitSystem),
                     style = AppTheme.typography.body,
                     fontWeight = FontWeight.Bold,
-                    color = AppTheme.colors.accent
+                    color = AppTheme.colors.ink
                 )
             }
 
@@ -1119,7 +1119,7 @@ private fun PassedMilestoneCard(
                     Text(
                         text = timestampText,
                         style = AppTheme.typography.smallLabel,
-                        color = AppTheme.colors.accent,
+                        color = AppTheme.colors.ink,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -1223,7 +1223,7 @@ private fun UpcomingMilestoneCard(
                     text = milestone.name,
                     style = AppTheme.typography.body,
                     fontWeight = FontWeight.Bold,
-                    color = AppTheme.colors.ink.copy(alpha = if (isNext) 0.95f else 0.75f)
+                    color = AppTheme.colors.ink
                 )
                 Text(
                     text = formatLandmarkHeight(milestone.thresholdMeters, unitSystem),
@@ -1239,7 +1239,7 @@ private fun UpcomingMilestoneCard(
                 Text(
                     text = formatDistanceToGo(milestone.remainingDistanceMeters, unitSystem),
                     style = AppTheme.typography.smallLabel,
-                    color = if (isNext) AppTheme.colors.accent else AppTheme.colors.muted,
+                    color = if (isNext) AppTheme.colors.ink else AppTheme.colors.muted,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )

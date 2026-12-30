@@ -18,13 +18,22 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.ImageView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -125,8 +135,10 @@ class FloatingNotchService : Service() {
     private var idleTimerJob: Job? = null
     private var windowParams: WindowManager.LayoutParams? = null
 
-    private var lastMilestonePassedCount = 0
+    private var lastMilestonePassedCount = -1
     private val isPulsingState = MutableStateFlow(false)
+    private val pulsingMilestoneState = MutableStateFlow<CountingEngine.MilestoneDefinition?>(null)
+    private var pulseJob: Job? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -219,6 +231,7 @@ class FloatingNotchService : Service() {
                 val appThemeMode by settingsRepository.appTheme.collectAsState()
                 val isPulseEnabled by settingsRepository.isNotchPulseEnabled.collectAsState()
                 val isPulsing by isPulsingState.collectAsState()
+                val pulsingMilestone by pulsingMilestoneState.collectAsState()
 
                 val todayMeters by todayMetersState.collectAsState()
                 val todaySwipes by todaySwipesState.collectAsState()
@@ -233,6 +246,7 @@ class FloatingNotchService : Service() {
                         appThemeMode = appThemeMode,
                         isPulseEnabled = isPulseEnabled,
                         isPulsing = isPulsing,
+                        pulsingMilestone = pulsingMilestone,
                         todayMeters = todayMeters,
                         todaySwipes = todaySwipes,
                         metricsMap = metricsMap,
@@ -449,21 +463,29 @@ class FloatingNotchService : Service() {
                     // Check milestone pulse
                     if (settingsRepository.isNotchPulseEnabled.value) {
                         val passedCount = CountingEngine.ALL_MILESTONES.count { it.thresholdMeters <= totalMeters }
-                        if (passedCount > lastMilestonePassedCount && lastMilestonePassedCount > 0) {
-                            triggerMilestonePulse()
+                        if (lastMilestonePassedCount < 0) {
+                            lastMilestonePassedCount = passedCount
+                        } else if (passedCount > lastMilestonePassedCount) {
+                            val newlyPassed = CountingEngine.ALL_MILESTONES.getOrNull(passedCount - 1)
+                            if (newlyPassed != null) {
+                                triggerMilestonePulse(newlyPassed)
+                            }
+                            lastMilestonePassedCount = passedCount
                         }
-                        lastMilestonePassedCount = passedCount
                     }
                 }
             }
         }
     }
 
-    private fun triggerMilestonePulse() {
-        serviceScope.launch {
+    private fun triggerMilestonePulse(milestone: CountingEngine.MilestoneDefinition) {
+        pulseJob?.cancel()
+        pulseJob = serviceScope.launch {
+            pulsingMilestoneState.value = milestone
             isPulsingState.value = true
-            delay(1500)
+            delay(3000)
             isPulsingState.value = false
+            pulsingMilestoneState.value = null
         }
     }
 
@@ -528,6 +550,7 @@ fun FloatingNotchRoot(
     appThemeMode: AppThemeMode,
     isPulseEnabled: Boolean,
     isPulsing: Boolean,
+    pulsingMilestone: CountingEngine.MilestoneDefinition? = null,
     todayMeters: Double,
     todaySwipes: Int,
     metricsMap: Map<String, CountingEngine.AppScrollMetrics>,
@@ -584,9 +607,11 @@ fun FloatingNotchRoot(
             }
         } else {
             // Collapsed Resting Tab
+            val isPulsingActive = isPulsing && isPulseEnabled && pulsingMilestone != null
+
             val tabWidth by animateDpAsState(
-                targetValue = if (isPulsing && isPulseEnabled) 48.dp else 36.dp,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                targetValue = if (isPulsingActive) 190.dp else 36.dp,
+                animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
                 label = "TabWidthPulse"
             )
 
@@ -618,31 +643,105 @@ fun FloatingNotchRoot(
                     .clickable { onExpandToggle() },
                 contentAlignment = Alignment.Center
             ) {
-                val formattedDistance = UnitUtils.formatDistance(todayMeters, unitSystem)
-                val parts = formattedDistance.split(" ")
-                val numberStr = parts.getOrNull(0) ?: "0"
-                val unitStr = parts.getOrNull(1) ?: "m"
+                if (isPulsingActive && pulsingMilestone != null) {
+                    val infiniteTransition = rememberInfiniteTransition(label = "NotchFlagPulse")
+                    val ringScale by infiniteTransition.animateFloat(
+                        initialValue = 1.0f,
+                        targetValue = 1.45f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(1000, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Restart
+                        ),
+                        label = "FlagRingScale"
+                    )
+                    val ringAlpha by infiniteTransition.animateFloat(
+                        initialValue = 0.6f,
+                        targetValue = 0.0f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(1000, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Restart
+                        ),
+                        label = "FlagRingAlpha"
+                    )
 
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(horizontal = 2.dp)
-                ) {
-                    Text(
-                        text = numberStr,
-                        color = Color.White,
-                        fontSize = if (numberStr.length > 4) 10.sp else 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = unitStr,
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Start
+                    ) {
+                        // Flag Icon with Softly Pulsing Outer Ring
+                        Box(
+                            modifier = Modifier.size(28.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .scale(ringScale)
+                                    .alpha(ringAlpha)
+                                    .background(Color.White.copy(alpha = 0.5f), CircleShape)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.Flag,
+                                contentDescription = "Milestone Reached",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Column(
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = pulsingMilestone.name,
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${UnitUtils.formatDistance(pulsingMilestone.thresholdMeters, unitSystem)} reached",
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                } else {
+                    val formattedDistance = UnitUtils.formatDistance(todayMeters, unitSystem)
+                    val parts = formattedDistance.split(" ")
+                    val numberStr = parts.getOrNull(0) ?: "0"
+                    val unitStr = parts.getOrNull(1) ?: "m"
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    ) {
+                        Text(
+                            text = numberStr,
+                            color = Color.White,
+                            fontSize = if (numberStr.length > 4) 10.sp else 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = unitStr,
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

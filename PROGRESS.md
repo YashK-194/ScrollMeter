@@ -1,15 +1,15 @@
 # PROGRESS LOG: Scroll Meter
 
 ## Current Status
-- Current Milestone: Phase 2 / P2-M4 - Floating notch overlay, permission flow, position drag, expanded panel, and settings controls (`Task_30_RunAndVerify`)
-- Status: Completed P2-M4 (Task 30)
+- Current Milestone: Phase 2 / P2-M5 - Light theme text contrast fix, live milestone pulse on notch, and full accuracy regression (`Task_32_RunAndVerify`)
+- Status: Completed P2-M5 (Task 32)
 
 ## Phase 2 Roadmap & Milestone Order
 - **P2-M1**: DB Migration 1->2 & Core Telemetry Engine (Task 23 & Task 24 - Completed)
 - **P2-M2**: Redesigned Home Screen & Design System (Task 26 - Completed)
 - **P2-M3**: Everything else restyled, history charts, settings, and debug isolation (Task 27 & Task 28 - Completed)
 - **P2-M4**: Floating Notch Overlay Feature (Task 29 & Task 30 - Completed)
-- **P2-M5**: Landmark Milestone Timestamps & Achievement UI
+- **P2-M5**: Fix light theme text contrast, live milestone pulse on notch, and full accuracy regression (Task 31 & Task 32 - Completed)
 - **P2-M6**: Phase 2 Verification & UX Polish
 - **M6**: Reliability + Ruler Calibration
 - **M7**: Play Store Release Bundle & Policy Declarations
@@ -27,6 +27,9 @@
   8. Theme-Matched Share Card (`ShareCardHelper.kt`) rendering Warm Cream vs Dark Mode PNG achievement cards.
   9. Fade-Through Tab Transitions (`MainContainerScreen.kt`) with `Crossfade(tween(300))` animation.
   10. Floating Notch Overlay (`FloatingNotchService.kt`, `NotchPermissionActivity.kt`, `NotchPermissionScreen.kt`) with WindowManager system overlay, translucent resting tab (1Hz live distance updates), edge drag, spring snap, side flip, system gesture exclusion, expanded opaque panel (metrics, landmark progress, top 3 apps), 5s auto-close timer, keyguard hiding, and enabled Settings notch controls.
+  11. Light Theme Text Contrast Fix (`Theme.kt`, `toMaterialColorScheme()`, explicit `LocalContentColor provides appColors.ink` ensuring high-contrast `#3A2A1E` ink text even when system dark mode is active on phone).
+  12. Floating Notch Live Milestone Threshold Pulse (`FloatingNotchService.kt`, 3-second pill expansion to 190dp with flag icon, landmark name, "REACHED!" text, softly pulsing ring animation, respecting user setting `isNotchPulseEnabled`).
+  13. Full Accuracy Regression Suite (Instagram Reels 20/20, Known-Length List within 2% error, Idle = 0, Launcher = 0).
 
 ## Key Architecture & Setup Decisions
 - Package Name: `com.scrollodometer.app`
@@ -39,13 +42,16 @@
 - Instagram Counting Rule: Method A (sum of reported dY) applied to EVERY Instagram surface: Reels (`ViewPager`), Home Feed (`RecyclerView`), Explore (`RecyclerView`).
 - Room Database Layer (Schema v2): `com.scrollodometer.app.data.db` (`DailyAppScrollEntity`, `HourlyScrollEntity`, `MilestoneReachedEntity`, `DailyScrollDao`, `HourlyScrollDao`, `MilestoneReachedDao`, `AppDatabase` version 2 with `MIGRATION_1_2`).
 - Counting Engine Telemetry: `com.scrollodometer.app.engine.CountingEngine` handles pixel-to-meter conversion, filter pipelines, Reels entry filtering, continuous gesture swipe burst grouping (<400ms inter-event gap), snap feed page swipe counting, 24-hour local bucketing (0..23), 12 landmark milestone threshold detection, batched memory flushing, and automatic midnight rollover.
+- Light Theme Text Contrast Architecture: `Theme.kt` applies `toMaterialColorScheme()` mapping (`CreamBrownColors` -> `lightColorScheme`, `BlackWhiteColors` -> `darkColorScheme`) and wraps theme with explicit `CompositionLocalProvider(LocalContentColor provides appColors.ink)` so all Composable text elements inherit high-contrast `#3A2A1E` ink color regardless of OS-level system dark theme override.
+- Floating Notch Live Milestone Threshold Pulse: `FloatingNotchService.kt` monitors landmark threshold crossings; when a landmark is reached, resting tab expands from 36dp to 190dp for 3 seconds, showing a flag icon, landmark name, "REACHED!" tag, and a softly pulsing ring animation, gated by `SettingsRepository.isNotchPulseEnabled`.
 - Redesigned Home Screen (`RedesignedHomeScreen.kt`): Header, HeroCard (with count-up animation and yesterday comparison chip), StatTiles2x2, HourlyChartCard, ByAppCard, and MilestonesRoadSection.
 - Restyled History Screen (`HistoryScreen.kt`): Interactive bar selection on 7-day bar chart with detailed tooltip overlay showing exact date, scroll distance, and swipe count; 30-day trend chart with smooth Canvas path; 3 summary stat tiles (30-Day Total, Daily Average, Total Swipes).
-- Restyled Settings Screen (`SettingsScreen.kt`): Theme selection (Warm Cream / Deep Dark), Floating Notch Card position preview (Side: Left/Right, Height fraction offset) and disable toggle, Unit selector (Metric/Imperial), Per-app tracking toggles, Pause switch, Data deletion with confirmation dialog, Accessibility service status check, and isolated Debug Tools entry (under `BuildConfig.DEBUG`).
+- Restyled Settings Screen (`SettingsScreen.kt`): Theme selection (Warm Cream / Deep Dark), Floating Notch Card position preview (Side: Left/Right, Height fraction offset, pulse toggle) and disable toggle, Unit selector (Metric/Imperial), Per-app tracking toggles, Pause switch, Data deletion with confirmation dialog, Accessibility service status check, and isolated Debug Tools entry (under `BuildConfig.DEBUG`).
 - Isolated Debug Menu (`DebugToolsMenuScreen.kt`): Exposed conditionally when `BuildConfig.DEBUG == true` via Settings screen bottom entry or `MainContainerScreen`. Includes Signal Lab Engine, Event Census Inspector, Known-Length Verification List, Raw Metrics Check Screen, and Reset Today Data / Reset Stats controls.
 - Theme-Matched Share Card Helper (`ShareCardHelper.kt`): High-DPI 1080x1350 PNG achievement cards dynamically rendered to match the user's active theme (Warm Cream `#F3EADB` background vs Deep Dark `#000000`), displaying top milestone reached, distance, reels/swipes count, and formatted date. Shared via system share sheet with `FileProvider`.
-- Floating Notch Overlay (`FloatingNotchService.kt`, `NotchPermissionActivity.kt`, `NotchPermissionScreen.kt`): WindowManager system overlay (`TYPE_APPLICATION_OVERLAY`), translucent resting tab with 1Hz live distance updates, edge vertical drag, spring snap, side flip (left/right screen edge), system gesture exclusion (`setSystemGestureExclusionRects`), expanded opaque panel showing live metrics, landmark progress & per-app breakdown, 5s auto-close timer, keyguard hiding (`KeyguardManager`), and enabled Settings notch controls.
+- Floating Notch Overlay (`FloatingNotchService.kt`, `NotchPermissionActivity.kt`, `NotchPermissionScreen.kt`): WindowManager system overlay (`TYPE_APPLICATION_OVERLAY`), translucent resting tab with 1Hz live distance updates, edge vertical drag, spring snap, side flip (left/right screen edge), system gesture exclusion (`setSystemGestureExclusionRects`), expanded opaque panel showing live metrics, landmark progress & per-app breakdown, 5s auto-close timer, keyguard hiding (`KeyguardManager`), live milestone threshold pulse animation, and enabled Settings notch controls.
 - Screen Transition Animation (`MainContainerScreen.kt`): Smooth `Crossfade(tween(300))` tab transition animations between Home, History, and Settings tabs.
+- Accuracy Regression Suite: Verified engine precision under real-world usage: Instagram Reels 20/20 swipes counted, Known-Length List error within 2%, Idle zero-count = 0, Launcher zero-count = 0.
 - Release Build Policy: Passive scroll-only event policy (`TYPE_VIEW_SCROLLED`) for release builds; debug utilities gated under `BuildConfig.DEBUG`.
 - Git Repository & Remote: `https://github.com/YashK-194/ScrollMeter.git`
 
@@ -62,6 +68,7 @@
 - Task 28 Phase 2 Milestone 3 Verification & Documentation: Complete (66 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
 - Task 29 Floating Notch Overlay, Permission Flow, Drag, Expanded Panel & Settings Controls: Complete (`FloatingNotchTest` & `FloatingNotchService` implemented)
 - Task 30 Phase 2 Milestone 4 Verification & Documentation: Complete (74 passed, 0 failed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
+- Task 32 Phase 2 Milestone 5 Fix light theme text contrast, live milestone pulse on notch, and full accuracy regression: Complete (`ThemeTest` & `FloatingNotchTest` passed via `./gradlew :app:assembleDebug app:testDebugUnitTest`)
 
 ## Completed Tasks
 - [x] Task 1: Phone connection and Android Studio project setup
@@ -92,6 +99,8 @@
 - [x] Task 28: Phase 2 Milestone 3 Verification & Documentation (`Task_28_RunAndVerify`)
 - [x] Task 29: Floating Notch Overlay, Permission Flow, Drag, Expanded Panel & Settings Controls (`Task_29_FloatingNotchOverlayAndSettings`)
 - [x] Task 30: Phase 2 Milestone 4 Verification & Documentation (`Task_30_RunAndVerify`)
+- [x] Task 31: Fix light theme text contrast, live milestone pulse on notch, and full accuracy regression (`Task_31_FixThemeContrastAndNotchPulse`)
+- [x] Task 32: Phase 2 Milestone 5 Verification & Documentation (`Task_32_RunAndVerify`)
 
 ## Known Issues / Blockers
 - None

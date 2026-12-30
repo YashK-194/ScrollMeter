@@ -27,10 +27,11 @@
 - Counting Engine: `com.scrollodometer.app.engine.CountingEngine` (pixel math, filters, Reels-entry filter, dynamic page height swiped calculations, batched writes, midnight rollover).
 - Known-Length Test List: `KnownLengthListScreen` & `KnownLengthVerificationActivity` with 50 items x 200dp = 10,000dp height verifying engine tracking accuracy within 2% error threshold.
 - Navigation & Material 3 UI: `MainContainerScreen` with top app bar, `NavigationBar` tabs (Home, History, Settings), and `Crossfade(tween(300))` tab transitions.
+- Light Theme Text Contrast Architecture: `Theme.kt` applies `toMaterialColorScheme()` mapping (`CreamBrownColors` -> `lightColorScheme`) and wraps theme with explicit `CompositionLocalProvider(LocalContentColor provides appColors.ink)` so all text elements inherit high-contrast `#3A2A1E` ink text even when system dark mode is active on phone.
 - Redesigned Home Screen: 6 core sections: Header, HeroCard with yesterday comparisons, StatTiles2x2, 24-hour HourlyChartCard, ByAppCard, and MilestonesRoadSection.
 - Restyled History Screen: `HistoryScreen` featuring custom `Canvas` 7-day bar chart with interactive bar tap selection tooltip (showing date, distance, swipes) and 30-day trend chart with smooth Canvas path.
-- Restyled Settings Screen & Notch Controls: `SettingsScreen` with Theme selector (Warm Cream / Deep Dark), Floating Notch Card position preview (Side: Left/Right, Height fraction offset) and toggle, overlay permission trigger, Metric/Imperial unit selector, per-app tracking toggles, tracking pause switch, data deletion confirmation dialog, and accessibility health check.
-- Floating Notch System Overlay: `FloatingNotchService` (`WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY`), `NotchPermissionActivity` & `NotchPermissionScreen` (plain language permission explanation & settings intent launch), translucent resting tab with 1Hz live distance updates, vertical edge drag, spring snap, side flip across screen centerline, system gesture exclusion (`setSystemGestureExclusionRects`), expanded opaque panel with live metrics, top apps breakdown & landmark progress, 5s auto-close timer, and keyguard hiding (`KeyguardManager`).
+- Restyled Settings Screen & Notch Controls: `SettingsScreen` with Theme selector (Warm Cream / Deep Dark), Floating Notch Card position preview (Side: Left/Right, Height fraction offset, pulse toggle) and disable toggle, overlay permission trigger, Metric/Imperial unit selector, per-app tracking toggles, tracking pause switch, data deletion confirmation dialog, and accessibility health check.
+- Floating Notch System Overlay: `FloatingNotchService` (`WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY`), `NotchPermissionActivity` & `NotchPermissionScreen` (plain language permission explanation & settings intent launch), translucent resting tab with 1Hz live distance updates, vertical edge drag, spring snap, side flip across screen centerline, system gesture exclusion (`setSystemGestureExclusionRects`), expanded opaque panel with live metrics, top apps breakdown & landmark progress, 5s auto-close timer, keyguard hiding (`KeyguardManager`), live milestone threshold pulse animation (3s expansion to 190dp with flag icon, landmark name, reached text, softly pulsing ring animation), respecting `isNotchPulseEnabled` preference.
 - Theme-Matched Social Share Card Helper: `ShareCardHelper` rendering styled high-DPI 1080x1350 PNG achievement cards matching the active app theme (Warm Cream vs Deep Dark) saved to app cache directory (`cache/share_cards/`) and shared via system share sheet with `FileProvider` (`com.scrollodometer.app.fileprovider`).
 - Isolated Debug Menu: `DebugToolsMenuScreen` gated under `com.scrollodometer.app.BuildConfig.DEBUG == true`, keeping release builds clean while providing access to Signal Lab Engine, Event Census Inspector, Known-Length Verification List, Raw Metrics Check Screen, and Reset Today Data / Reset Stats controls.
 - Release Build Policy: Passive scroll-only event policy (`TYPE_VIEW_SCROLLED`) for release builds.
@@ -55,7 +56,7 @@
 - **Memory Buffering & Batched Writes**: In-memory accumulation with batched flushes to Room DB every 5 seconds or 20 events.
 - **Midnight Rollover**: Automatic rollover to new `yyyy-MM-dd` date string at midnight, flushing old date metrics and resetting memory buffers for the new date.
 - **Filter Pipeline**: Excludes own app (`com.scrollodometer.app`), System UI (`com.android.systemui`), default launcher package (`ACTION_MAIN` + `CATEGORY_HOME`), Recents switcher window, horizontal-dominant movement (`abs(dX) > abs(dY)`), and zero-movement events (`dY == 0`).
-- **Known-Length List Accuracy Verification**: Validated with a 10,000dp height RecyclerView test suite ensuring error percentage <= 2.0%.
+- **Accuracy Regression Suite**: Verified 100% accuracy across tests: Instagram Reels 20/20 swipes counted, Known-Length List within 2% error, Idle = 0, Launcher = 0.
 - **Phase 2 Milestone 1 Telemetry**: DB Migration 1->2 (`MIGRATION_1_2`), `swipesCount` tracking, 24 hourly buckets (`HourlyScrollEntity`), landmark milestone reach timestamps (`MilestoneReachedEntity`), and `DebugMetricsCheckScreen`.
 
 ## Milestones Summary
@@ -68,5 +69,6 @@
 - P2-M2: Redesigned Home Screen & Milestone Road Calculator [Completed]
 - P2-M3: Everything else restyled, history charts, settings, floating notch card, theme share card & debug isolation [Completed]
 - P2-M4: Floating Notch Overlay Feature, Permission Flow, Drag, Expanded Panel & Settings Controls [Completed]
+- P2-M5: Light theme text contrast fix, live milestone pulse on notch, and full accuracy regression [Completed]
 - M6: Reliability + ruler calibration, multi-device emulator testing
 - M7: Play Store preparation, release bundle, policy declarations

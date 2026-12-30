@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.scrollodometer.app.data.SettingsRepository
 import com.scrollodometer.app.data.SettingsRepository.UnitSystem
+import com.scrollodometer.app.engine.CountingEngine
 import com.scrollodometer.app.ui.theme.BlackWhiteColors
 import com.scrollodometer.app.ui.theme.CreamBrownColors
 import com.scrollodometer.app.util.MilestoneRoadCalculator
@@ -206,5 +208,50 @@ class FloatingNotchTest {
         assertNotNull(roadState.nextLandmark)
         assertEquals("Great Pyramid", roadState.nextLandmark?.name)
         assertTrue(roadState.progressToNextLandmarkRatio in 0f..1f)
+    }
+
+    @Test
+    fun testMilestoneThresholdPulseTriggering() {
+        val milestones = CountingEngine.ALL_MILESTONES
+        assertEquals(12, milestones.size)
+
+        // Verify milestone threshold list
+        val thresholds = milestones.map { it.thresholdMeters }
+        val expectedThresholds = listOf(12.0, 30.0, 73.0, 93.0, 139.0, 330.0, 443.0, 828.0, 2700.0, 8800.0, 42000.0, 400000.0)
+        assertEquals(expectedThresholds, thresholds)
+
+        // Check passed count calculation for various distances
+        fun getPassedCount(meters: Double): Int = milestones.count { it.thresholdMeters <= meters }
+
+        assertEquals(0, getPassedCount(0.0))
+        assertEquals(0, getPassedCount(11.9))
+        assertEquals(1, getPassedCount(12.0)) // City bus crossed
+        assertEquals(5, getPassedCount(300.0)) // Passed 5th milestone (139m Pyramid)
+        assertEquals(6, getPassedCount(330.0)) // Eiffel Tower crossed!
+        assertEquals(12, getPassedCount(500000.0)) // All 12 crossed
+
+        // Verify pulse setting behavior in SettingsRepository
+        assertTrue(settingsRepository.isNotchPulseEnabled.value)
+        settingsRepository.setNotchPulseEnabled(false)
+        assertFalse(settingsRepository.isNotchPulseEnabled.value)
+    }
+
+    @Test
+    fun testPillWidthExpansionState() {
+        val restingWidth = 36.dp
+        val expandedPulseWidth = 190.dp
+
+        // Function mirroring FloatingNotchRoot tab width logic
+        fun calculateTabWidth(isPulsing: Boolean, isPulseEnabled: Boolean, hasMilestone: Boolean) =
+            if (isPulsing && isPulseEnabled && hasMilestone) expandedPulseWidth else restingWidth
+
+        // When resting (not pulsing), tab width is 36.dp
+        assertEquals(restingWidth, calculateTabWidth(isPulsing = false, isPulseEnabled = true, hasMilestone = true))
+
+        // When pulsing with pulse enabled and milestone present, tab width expands to 190.dp
+        assertEquals(expandedPulseWidth, calculateTabWidth(isPulsing = true, isPulseEnabled = true, hasMilestone = true))
+
+        // When pulse disabled in settings, width remains 36.dp even if pulsing state is true
+        assertEquals(restingWidth, calculateTabWidth(isPulsing = true, isPulseEnabled = false, hasMilestone = true))
     }
 }

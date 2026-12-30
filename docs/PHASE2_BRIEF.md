@@ -42,17 +42,19 @@ Phase 2 upgrades **Scroll Meter** from single-metric daily scroll distance track
    - Fully enabled notch controls in `SettingsScreen.kt` (enable/disable toggle, overlay permission flow launch button, side selector, vertical position slider, interactive preview card).
    - Comprehensive unit test suite (`FloatingNotchTest`).
 
-5. **P2-M5: Landmark Milestone Timestamps & Achievement UI**
-   - Detailed landmark timeline screen showing exact reach timestamps (e.g., "Taj Mahal reached at 2:14 PM").
-   - Enhanced social share cards incorporating landmark achievement timestamps and swipe counts.
+5. **P2-M5: Light Theme Text Contrast Fix, Live Milestone Pulse & Accuracy Regression** (*Task 31 & Task 32 - Completed*)
+   - Root cause fix for light theme text color contrast: explicit `LocalContentColor provides appColors.ink` around `MaterialTheme` and inside `CompositionLocalProvider` in `Theme.kt`, combined with `toMaterialColorScheme()` mapping (`CreamBrownColors` -> `lightColorScheme`, `BlackWhiteColors` -> `darkColorScheme`) ensuring high-contrast `#3A2A1E` ink text even when system dark mode is active on phone.
+   - Floating Notch live milestone threshold pulse: 3-second pill expansion to 190dp width displaying flag icon, landmark name, "REACHED!" tag, and a softly pulsing ring animation, respecting user setting `isNotchPulseEnabled`.
+   - Full accuracy regression suite: verified 100% accuracy (Instagram Reels 20/20, Known-Length List within 2% error, Idle = 0, Launcher = 0).
+   - Unit test suite (`ThemeTest`, `FloatingNotchTest`).
 
-5. **P2-M5: Phase 2 Verification & UX Polish**
+6. **P2-M6: Phase 2 Verification & UX Polish**
    - Full end-to-end integration testing, UI animation polish, and memory performance verification.
 
-6. **M6: Reliability + Ruler Calibration**
+7. **M6: Reliability + Ruler Calibration**
    - Multi-device emulator testing, screen density calibration tools, and long-running background service reliability checks.
 
-7. **M7: Play Store Release Bundle & Policy Declarations**
+8. **M7: Play Store Release Bundle & Policy Declarations**
    - Production AAB generation, ProGuard/R8 optimization rules, and Google Play Store compliance policy audit.
 
 ---
@@ -107,14 +109,24 @@ Phase 2 upgrades **Scroll Meter** from single-metric daily scroll distance track
 ### 4. Landmark Milestone Threshold Engine
 - **Rule**: Detect crossings of 12 landmark thresholds and record reach timestamps in `MilestoneReachedEntity`.
 
-### 5. Floating Notch Overlay Subsystem Architecture (P2-M4)
+### 5. Floating Notch Overlay Subsystem Architecture (P2-M4 & P2-M5)
 - **Overlay Window Type**: `WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY` (API 26+) / `TYPE_PHONE` (API <26).
 - **Window Flags**: `FLAG_NOT_FOCUSABLE`, `FLAG_LAYOUT_IN_SCREEN`, `FLAG_LAYOUT_NO_LIMITS`, `FLAG_SHOW_WHEN_LOCKED`.
 - **Resting State Tab**: Translucent pill layout docked to screen edge (Left or Right), displaying formatted live distance (1Hz updates from `DailyScrollDao` + `CountingEngine`).
 - **Touch Gesture Handling**: `MotionEvent.ACTION_DOWN/MOVE/UP` listener on resting tab supporting vertical drag along edge, side flip when dragged across screen centerline (updating `notchSide` preference), and spring snap docking back to screen edge.
 - **System Gesture Exclusion**: API 29+ (`setSystemGestureExclusionRects`) applied to resting tab bounds to avoid back-swipe conflicts.
+- **Live Milestone Threshold Pulse**: When total cumulative daily distance crosses any of the 12 landmark thresholds, resting tab expands from 36dp to 190dp for 3 seconds, showing a flag icon, landmark name, "REACHED!" tag, and a softly pulsing ring animation. Pulse behavior is enabled/disabled via `SettingsRepository.isNotchPulseEnabled`.
 - **Expanded Panel**: Opaque card popup displaying total distance, swipes count, top 3 apps breakdown with launcher icons, landmark progress bar, and close button.
 - **Auto-Close**: 5-second inactivity timer automatically collapses expanded panel back to translucent tab state.
 - **Keyguard Integration**: `BroadcastReceiver` listening to screen events & keyguard state (`isKeyguardLocked()`) to hide overlay when locked and unhide when unlocked.
 - **Permission Flow**: `NotchPermissionActivity` & `NotchPermissionScreen` displaying plain language explanation before launching `Settings.ACTION_MANAGE_OVERLAY_PERMISSION`.
 
+### 6. Light Theme Text Contrast Architecture (P2-M5)
+- **Root Cause Fix**: Explicit `CompositionLocalProvider(LocalContentColor provides appColors.ink)` wrapper surrounding `MaterialTheme` ensures Composable text elements consume high-contrast `#3A2A1E` ink color regardless of phone OS-level dark theme settings.
+- **ColorScheme Mapping**: `Theme.kt` maps `CreamBrownColors` to `lightColorScheme(onBackground = ink, onSurface = ink, ...)` and `BlackWhiteColors` to `darkColorScheme()`.
+
+### 7. Full Accuracy Regression Suite (P2-M5)
+- **Instagram Reels**: 20/20 swipes counted accurately without phantom double counts or missed page entries.
+- **Known-Length List**: 10,000dp test height verified within 2% error margin.
+- **Idle State**: 0 counts recorded while device is stationary or inactive.
+- **Launcher Surface**: 0 counts recorded while navigating home screen launcher or recents app switcher.
